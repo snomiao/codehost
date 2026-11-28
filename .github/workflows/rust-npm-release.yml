@@ -62,7 +62,7 @@ jobs:
       # on Linux and macOS, where the parity job compares them, and handed
       # back on Windows, where the JavaScript prints the same; the markers
       # make each platform show who answered (rs/src/js_fallback.rs is helper
-      # v5). Under `bun i -g` the `smoke` line above runs first and is the
+      # v6). Under `bun i -g` the `smoke` line above runs first and is the
       # JavaScript's: it fetches node-datachannel's addon, which bun's
       # install did not, and without which the binary hands back. `init -f`
       # writes ./smoke-ws/.codehost in the job's directory, the same each
