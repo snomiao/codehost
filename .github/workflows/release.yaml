@@ -1,39 +1,175 @@
 name: Release
 
-# Publishes to npm via semantic-release using npm trusted publishing (OIDC) —
-# no NPM_TOKEN. Requires: a trusted publisher configured on npm for this repo +
-# this workflow file (release.yaml), id-token: write, semantic-release v25 /
-# @semantic-release/npm v13, and npm >= 11.5.1.
+# A release is decided by semantic-release from the commits on main, built for
+# every platform, install-tested, and only then tagged and published:
+#
+#   plan     which version would this commit release? (dry run, nothing is
+#            written)
+#   build    rust-npm-release.yml, the same file pull requests run: the Rust
+#            `codehost` for six platforms, the parity proof on Linux, macOS
+#            and Windows, packed with the TypeScript the package ships, and
+#            installed with bun and npm on Linux, macOS and Windows
+#   release  semantic-release: CHANGELOG.md and the version in package.json
+#            committed to main ("chore(release): ... [skip ci]"), the git tag
+#            and the GitHub release. It no longer publishes to npm itself
+#            (npmPublish is false in .releaserc.json).
+#   publish  npm: the six platform builds, then `codehost`, as build packed
+#            them
+#   verify   install from npm on every OS and run it
+#
+# A pull request does not start this workflow, and a commit that releases
+# nothing stops after plan. `Run workflow` with `rehearse` on runs plan and
+# build only, at a stand-in version, and tags and publishes nothing.
+#
+# If `release`, `publish` or `verify` fails, use "Re-run failed jobs" on this
+# run: a version that is already tagged is published as it was built, and
+# publishing the same version twice is harmless.
+#
+# npm trusted publishing (OIDC, no NPM_TOKEN) is configured for this file,
+# release.yaml. Publishing stays in this file's own `publish` job: npm checks
+# the filename of the workflow a run starts from.
+#
+# The build pipeline lives in https://github.com/snomiao/rustify.
+
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      rehearse:
+        description: "Build, prove, pack and install-test on every platform, but tag and publish nothing"
+        type: boolean
+        default: false
 
 permissions:
-  contents: write # semantic-release commits the version bump + tag
-  issues: write
-  pull-requests: write
-  id-token: write # OIDC token for npm trusted publishing
+  contents: read
 
+# Releases run one at a time. A rehearsal has a group of its own, so it never
+# takes the place of a release that is waiting.
 concurrency:
-  group: release
+  group: ${{ inputs.rehearse && format('rehearse-{0}', github.ref) || 'release' }}
   cancel-in-progress: false
 
 jobs:
-  release:
+  plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # semantic-release checks that it could push the tag
+    outputs:
+      version: ${{ steps.next.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
-      # Provides node + npm; do NOT set registry-url (it writes an .npmrc that
-      # breaks semantic-release's auth). Upgrade npm for OIDC support.
+      # Do NOT set registry-url: its .npmrc gets in the way of semantic-release.
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm install -g npm@latest
       - uses: oven-sh/setup-bun@v2
       - run: bun install
-      - run: bunx semantic-release
+      - name: Next version (dry run)
+        id: next
+        shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          bunx semantic-release --dry-run | tee semantic-release.log
+          # semantic-release 25 says "[<time>] [semantic-release] › ℹ  The next
+          # release version is 1.2.3" ("There is no previous release, the next
+          # release version is 1.0.0" the first time). Only that line counts:
+          # the commit messages and release notes it prints are not prefixed
+          # this way.
+          version="$(sed -E 's/\x1b\[[0-9;]*m//g' semantic-release.log \
+            | sed -nE 's/^\[[^]]*\] \[semantic-release\] [^[]*[Tt]he next release version is ([0-9]+\.[0-9]+\.[0-9]+[0-9A-Za-z.+-]*)$/\1/p' \
+            | tail -1)"
+          # No version has to come with one of semantic-release's reasons for
+          # releasing nothing, so that a change in its wording stops here
+          # instead of quietly releasing nothing from then on.
+          if [ -z "$version" ] && ! grep -Eq 'no new version is released|a new version won' semantic-release.log; then
+            echo "::error::semantic-release named no next version and gave none of its reasons for releasing nothing; read its output above"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Next version: ${version:-none, nothing to release}"
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.version != '' || inputs.rehearse
+    permissions:
+      contents: read
+    uses: ./.github/workflows/rust-npm-release.yml
+    with:
+      version: ${{ needs.plan.outputs.version || format('0.0.0-rehearsal.{0}', github.run_number) }}
+
+  release:
+    needs: [plan, build]
+    if: needs.plan.outputs.version != '' && !inputs.rehearse
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # semantic-release commits the version bump + changelog, and tags
+      issues: write
+      pull-requests: write
+    outputs:
+      version: ${{ steps.released.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install
+      - name: Semantic release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bunx semantic-release
+      # semantic-release tags the "chore(release)" commit it makes on top of
+      # this run's commit, which is HEAD here now. A re-run of this job finds
+      # the tag an earlier attempt made (semantic-release itself stops then:
+      # main has moved on to that commit) and lets it be published.
+      - name: Confirm the release
+        id: released
+        env:
+          PLANNED: ${{ needs.plan.outputs.version }}
+        run: |
+          tagged="$(git rev-parse -q --verify "refs/tags/v$PLANNED^{commit}" || true)"
+          if [ -n "$tagged" ] && { [ "$tagged" = "$(git rev-parse HEAD)" ] || [ "$(git rev-parse -q --verify "$tagged^" || true)" = "$GITHUB_SHA" ]; }; then
+            echo "version=$PLANNED" >> "$GITHUB_OUTPUT"
+          elif [ -n "$(git tag --points-at HEAD)" ]; then
+            echo "::error::built v$PLANNED but semantic-release tagged: $(git tag --points-at HEAD | tr '\n' ' ')"
+            exit 1
+          else
+            # main moved on while this run was building; the newer run releases.
+            echo "::notice::no release on this commit"
+          fi
+
+  publish:
+    needs: [build, release]
+    if: needs.release.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # OIDC: npm trusted publishing + provenance
+    steps:
+      # The platform builds first, the package users install last.
+      - uses: snomiao/rustify/actions/publish@releases/v1
+
+  # The same commands as the smoke test in rust-npm-release.yml; keep the two
+  # in step.
+  verify:
+    needs: [build, publish]
+    uses: snomiao/rustify/.github/workflows/rust-npm-verify.yml@releases/v1
+    with:
+      smoke: codehost --help
+      smoke-expect: codehost <command> [options]
+      smoke-extra: |
+        [native:linux,darwin] [handback:win32] codehost open --print --anon owner/repo => [codehost] https://codehost.dev/github.com/owner/repo
+        [native:linux,darwin] [handback:win32] ch open --print -t Tok/en+1 https://github.com/o/r.git => [codehost] https://codehost.dev/github.com/o/r#t=Tok%2Fen%2B1
+        [native:linux,darwin] [handback:win32] codehost init smoke-ws -f => [codehost] scaffolded:
+        [1] [native:linux,darwin] [handback:win32] codehost serve -t short --signal ws://127.0.0.1:1 => token must be at least 12 characters

@@ -4,7 +4,9 @@
 # (x64 and arm64) that `bun i -g` / `npm i -g` gives working `codehost` and
 # `ch` commands.
 #
-# It does not publish. Releases still go through release.yaml.
+# It does not publish. release.yaml calls it to build a release, so that a
+# release is built, proven and install-tested exactly as a pull request is;
+# release.yaml's own publish job then publishes what this run packed.
 #
 # The pipeline lives in https://github.com/snomiao/rustify.
 
@@ -27,6 +29,24 @@ on:
         description: "Version to build, without a leading v (default: the version in rs/Cargo.toml)"
         required: false
         type: string
+  # From release.yaml, for the build of a release.
+  workflow_call:
+    inputs:
+      version:
+        description: "Version to build, without a leading v (default: the version in rs/Cargo.toml)"
+        required: false
+        default: ""
+        type: string
+      npm_tag:
+        description: "npm dist-tag the packages are packed for"
+        required: false
+        default: latest
+        type: string
+      publish:
+        description: "Kept from rustify's template, and has no effect here: this file has no publish job. release.yaml publishes what this run packed, in a job of its own, since npm checks the filename of the workflow a run starts from."
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   build:
@@ -35,6 +55,7 @@ jobs:
       manifest: rs/Cargo.toml
       bins: codehost
       version: ${{ inputs.version }}
+      npm-tag: ${{ inputs.npm_tag || 'latest' }}
       # --help is yargs's, so it is handed to src/cli/index.ts on every
       # machine. (--version is no use as the check: installed with bun, yargs
       # cannot find the package and prints "unknown", today as well.)
