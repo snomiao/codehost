@@ -93,6 +93,12 @@ environment variable.
 Daemon mode requires `oxmgr` (`npm i -g oxmgr`). Without `-d`, `serve` runs in
 the foreground and stops on Ctrl-C.
 
+`codehost` and `ch` are a native binary: the install picks the build for Linux,
+macOS or Windows, x64 or arm64. On Linux and macOS it answers `open --print`,
+`init` and the token check of `serve`, `dev` and `expose` itself, in about
+15 ms instead of 200. Everything else, everything on Windows, and any run in a
+directory with its own `.env` goes to the TypeScript under Bun, as before.
+
 ## How it works
 
 1. **Signaling** — `worker/` is a Cloudflare Worker whose Durable Object hosts
