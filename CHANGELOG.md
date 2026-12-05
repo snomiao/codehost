@@ -1,3 +1,10 @@
+## [0.40.1](https://github.com/snomiao/codehost/compare/v0.40.0...v0.40.1) (2026-12-05)
+
+
+### Performance Improvements
+
+* codehost and ch are a native binary when installed from npm ([#12](https://github.com/snomiao/codehost/issues/12)) ([53482a6](https://github.com/snomiao/codehost/commit/53482a6c4120f53f52277d9d7680b46797b731e3))
+
 # [0.40.0](https://github.com/snomiao/codehost/compare/v0.39.0...v0.40.0) (2026-08-06)
 
 
