@@ -93,3 +93,12 @@ jobs:
         [native:linux,darwin] [handback:win32] ch open --print -t Tok/en+1 https://github.com/o/r.git => [codehost] https://codehost.dev/github.com/o/r#t=Tok%2Fen%2B1
         [native:linux,darwin] [handback:win32] codehost init smoke-ws -f => [codehost] scaffolded:
         [1] [native:linux,darwin] [handback:win32] codehost serve -t short --signal ws://127.0.0.1:1 => token must be at least 12 characters
+      # On a machine with node and no bun (the launcher starts with
+      # `#!/usr/bin/env node`). The binary answers `open` itself on Linux and
+      # macOS; what it hands back to src/cli/index.ts, which is TypeScript and
+      # runs on bun only, says so (on Windows, everything).
+      smoke-node-only: |
+        [127] codehost --help => codehost needs bun for --help: https://bun.sh
+        [on:linux,darwin] [native] codehost open --print --anon owner/repo => [codehost] https://codehost.dev/github.com/owner/repo
+        [on:linux,darwin] [native] ch open --print -t Tok/en+1 https://github.com/o/r.git => [codehost] https://codehost.dev/github.com/o/r#t=Tok%2Fen%2B1
+        [on:win32] [127] [handback] ch open --print --anon owner/repo => ch needs bun for open: https://bun.sh
