@@ -44,7 +44,9 @@
 //     a case were wrong, the TypeScript would find no VS Code
 //     (CODEHOST_CODE_BIN points nowhere) and no signaling server;
 //   - run setup, list, stop, update or __supervise, which reach process
-//     managers, the network or VS Code.
+//     managers, the network or VS Code;
+//   - run upgrade except with --help or a `--to` that updates.mjs refuses
+//     (it then stops before it asks the registry or runs a package manager).
 // The home directory is the runner's empty one; no real token is used.
 
 import fs from "node:fs";
@@ -93,6 +95,16 @@ function refuseDanger(c) {
   const [command, ...rest] = c.args;
   const all = c.args.join(" ");
   if (["setup", "list", "ls", "stop", "update", "__supervise"].includes(command)) throw new Error(`${c.name}: never run ${command}`);
+  if (command === "upgrade") {
+    // What updates.mjs takes for --to; anything else ends the command with
+    // exit 2 before the registry is asked.
+    const SPEC = /^[0-9A-Za-z][0-9A-Za-z.+-]*$/;
+    const to = rest.flatMap((a, i) => (a === "--to" ? [rest[i + 1] ?? ""] : a.startsWith("--to=") ? [a.slice(5)] : []));
+    const help = rest.some((a) => a === "--help" || a === "-h");
+    if (!help && !(to.length > 0 && to.every((value) => !SPEC.test(value)))) {
+      throw new Error(`${c.name}: upgrade only with --help or a --to it refuses: it would ask the registry`);
+    }
+  }
   if (command === "open" && !c.args.some((a) => ["--help", "-h", "help"].includes(a))) {
     if (!rest.includes("--print")) throw new Error(`${c.name}: open without --print opens the browser`);
     if (rest.some((a) => a === "false" || a.startsWith("--print=") || a.startsWith("--no-") || a === "--noPrint")) {
@@ -665,6 +677,31 @@ back("dev with a daemon.json pid written as a float", "not compared", {
   after: DEV_AFTER,
   normalize: MS,
 });
+
+// ── upgrade: the package's updates.mjs ───────────────────────────────────────
+//
+// The binary answers `upgrade` by running the package's updates.mjs (rustify's
+// updates template) with node or bun; the TypeScript's `upgrade` command
+// calls the same file's `upgrade` under bun. Every case stops before the
+// registry: a --to that is not a version or a dist-tag ends the command with
+// exit 2, and the rest is yargs's.
+
+add("upgrade --to a version spelled wrong", { args: ["upgrade", "--to", "1.0.0; rm -rf /"] });
+add("upgrade --check --to with a space", { args: ["upgrade", "--check", "--to", "a b"] });
+add("upgrade --to= with nothing", { args: ["upgrade", "--to="] });
+add("upgrade --to=-x", { args: ["upgrade", "--to=-x"] });
+back("upgrade --help", "yargs's to answer", { args: ["upgrade", "--help"] });
+back("upgrade -h", "yargs's to answer", { args: ["upgrade", "-h"] });
+back("upgrade with an unknown option", "yargs's to answer", { args: ["upgrade", "--chek", "--to", "a b"] });
+back("upgrade with a word after it", "yargs's to answer", { args: ["upgrade", "now", "--to", "a b"] });
+back("upgrade --to without a version", "yargs's to answer", { args: ["upgrade", "--to"] });
+back("upgrade --to a word yargs takes for an option", "yargs's to answer", { args: ["upgrade", "--to", "-x"] });
+back("upgrade --to twice", "yargs makes an array of it", { args: ["upgrade", "--to", "a b", "--to", "c d"] });
+back("upgrade beside a .env setting variables that are not set", "bun loads them for the JavaScript", {
+  files: { ".env": "npm_config_registry=http://127.0.0.1:1/\n" },
+  args: ["upgrade", "--to", "a b"],
+});
+back("upgrade with CODEHOST_NO_NATIVE=1", "the way out: everything goes back", { env: { CODEHOST_NO_NATIVE: "1" }, args: ["upgrade", "--to", "a b"] });
 
 // ── the independent verifier's cases ─────────────────────────────────────────
 //

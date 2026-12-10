@@ -82,6 +82,9 @@ export interface DaemonizeOptions {
   name: string; // oxmgr process name
   command: string; // full inline command oxmgr should run (the foreground serve)
   cwd: string;
+  /** Variables for the daemon. oxmgr starts it with its own environment, not
+   *  the caller's, and keeps these for restarts and login (`--env`). */
+  env?: Record<string, string>;
 }
 
 /** Start the foreground serve under oxmgr. Returns false if oxmgr is unusable. */
@@ -101,7 +104,14 @@ export async function startDaemon(opts: DaemonizeOptions): Promise<boolean> {
     ox(
       // `--flag=value` for the same reason as buildForegroundArgv: oxmgr's clap
       // parser would read a value starting with "-" as another flag.
-      [`start`, opts.command, `--name=${opts.name}`, `--cwd=${opts.cwd}`, `--restart=on-failure`],
+      [
+        `start`,
+        opts.command,
+        `--name=${opts.name}`,
+        `--cwd=${opts.cwd}`,
+        `--restart=on-failure`,
+        ...Object.entries(opts.env ?? {}).map(([key, value]) => `--env=${key}=${value}`),
+      ],
       { stdio: "inherit" },
     ) === 0;
   if (!ok) return false;

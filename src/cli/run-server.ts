@@ -14,6 +14,7 @@ import {
   type ProvisionDeps,
 } from "./provision-server";
 import { type DaemonPlugin, routePlugins } from "./plugins/types";
+import { watchUpdates } from "./self-update";
 
 export interface LaunchResult {
   /** Local port to tunnel to. */
@@ -198,6 +199,13 @@ export async function runServer(opts: RunServerOptions): Promise<never> {
   approver.banner();
   approver.start();
 
+  // A daemon runs for days: check for a newer codehost once a day while it
+  // runs (installing it at level auto, in a child process), and say so here,
+  // in its log. It is never restarted for an update; see watchUpdates.
+  const stopUpdates = watchUpdates((text) => {
+    for (const line of text.split("\n")) console.log(`[codehost] ${line}`);
+  });
+
   client.connect();
   if (opts.refreshMeta) {
     setInterval(refreshMeta, opts.metaRefreshMs ?? META_REFRESH_MS);
@@ -227,6 +235,7 @@ export async function runServer(opts: RunServerOptions): Promise<never> {
 
   const shutdown = () => {
     console.log("\n[codehost] shutting down");
+    stopUpdates();
     approver.stop();
     rtc.closeAll();
     client.close();

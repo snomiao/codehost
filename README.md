@@ -66,6 +66,7 @@ codehost serve [dir] -t <token> [options]   # serve a directory (default: cwd)
 codehost list                                # list daemonized servers (oxmgr)
 codehost stop <name>                         # stop a daemonized server
 codehost update                              # fetch the latest VS Code CLI now
+codehost upgrade [--check] [--to <version>]  # update codehost itself
 ```
 
 **`codehost setup`** is the easy path: it reuses (or generates and saves to
@@ -98,6 +99,46 @@ macOS or Windows, x64 or arm64. On Linux and macOS it answers `open --print`,
 `init` and the token check of `serve`, `dev` and `expose` itself, in about
 15 ms instead of 200. Everything else, everything on Windows, and any run in a
 directory with its own `.env` goes to the TypeScript under Bun, as before.
+
+## Updates
+
+codehost keeps a global install current by itself. A daemon gives whoever
+holds the room token a shell on its machine, so an old one with a known hole
+puts every machine you reach through codehost.dev at risk.
+
+- **In the background.** At most once a day, a `codehost` command asks the npm
+  registry for the latest release and installs it with the package manager
+  that installed codehost (`bun add -g`, `npm install -g` or `pnpm add -g`,
+  told apart by where codehost is installed). The new version runs from the
+  next start. At a terminal you get a short notice on stderr, after the
+  command's own output, e.g. `codehost 0.42.0 is installed; it runs from the
+  next start (this is 0.41.0).`
+- **Before a daemon starts.** `codehost setup` and `-d` (`serve`, `dev`,
+  `expose`) update first, so the daemon they start runs the latest release.
+- **While a daemon runs.** A daemon checks once a day as well and writes what
+  it found to its log (`oxmgr logs <name>`). It is never restarted for an
+  update, so no session is cut: an update it installed runs from its next
+  launch (`codehost setup`, or the next login).
+- **By hand:** `codehost upgrade` installs the latest release now,
+  `codehost upgrade --check` only says whether there is one, and
+  `codehost upgrade --to <version>` installs that version or dist-tag. (`ch`
+  works the same; `codehost update` is the VS Code CLI's.)
+
+`CODEHOST_UPDATES=off|notify|auto` picks how far this goes: `auto` (the
+default) installs, `notify` only tells you, `off` does neither.
+`CODEHOST_NO_SELF_UPDATE=1`, the switch of earlier releases, is
+`CODEHOST_UPDATES=off`. `CODEHOST_NO_UPDATE_NOTIFIER` or `NO_UPDATE_NOTIFIER`
+turns it all off too, and so does running in CI (`CI` set) or with
+`NODE_ENV=test`. On Linux and macOS, `setup` and `-d` pass these switches on to
+the daemon they start.
+
+Only a global install that you can write to is ever updated. A project's own
+copy (a dependency in its `package.json`), an `npx` or `bunx` run and a
+checkout are never touched: there the project's lockfile decides.
+
+This follows the update levels of rustify's
+[updates standard](https://github.com/snomiao/rustify/blob/main/docs/updates.md)
+(U4, with U2 for daemons).
 
 ## How it works
 
