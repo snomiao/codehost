@@ -11,6 +11,12 @@
 //! daemon. Each of them works out its whole answer first (what it prints,
 //! what it writes), and declines (`HandBack`) before any of it shows. On
 //! Windows everything is handed back: none of it is compiled there.
+//!
+//! Updates (rustify docs/updates.md, level U4, as src/cli/self-update.ts):
+//! `update_check` starts the package's updates.mjs in the background when a
+//! check is due and prints its notice after a native answer; `upgrade` is
+//! answered by running updates.mjs, which the JavaScript's `upgrade` calls
+//! too. A command handed back gets the same from src/cli/index.ts.
 
 mod js_fallback;
 
@@ -32,6 +38,11 @@ mod repo;
 mod runtime;
 #[cfg(unix)]
 mod token;
+// rustify's updates template, as it is. Its `poll` (U2) is not used here:
+// the daemons are the JavaScript's, and watch with src/cli/self-update.ts.
+#[cfg(unix)]
+#[allow(dead_code)]
+mod update_check;
 
 #[cfg(all(unix, test))]
 mod compare;
@@ -77,12 +88,44 @@ impl Answer {
     }
 }
 
+/// The update check: level U4 (`auto`), as src/cli/self-update.ts has it.
+/// `CODEHOST_UPDATES=off|notify|auto` picks another.
+#[cfg(unix)]
+fn update_config() -> update_check::Config<'static> {
+    update_check::Config {
+        tool: "codehost",
+        package: "codehost",
+        current: env!("CARGO_PKG_VERSION"),
+        root: js_fallback::package_root(),
+        level: update_check::Level::Auto,
+        interval: update_check::DAY,
+    }
+}
+
+/// `CODEHOST_NO_SELF_UPDATE=1`, the switch of earlier releases, is
+/// `CODEHOST_UPDATES=off`.
+#[cfg(unix)]
+fn updates_off() -> bool {
+    std::env::var_os("CODEHOST_NO_SELF_UPDATE").is_some_and(|value| value == "1")
+}
+
 fn main() {
     // Arguments that are not valid UTF-8 are for the JavaScript to deal with.
     let args: Option<Vec<String>> = std::env::args_os().skip(1).map(|arg| arg.into_string().ok()).collect();
     #[cfg(unix)]
-    if let (Some(args), true) = (&args, native()) {
-        answer(args);
+    {
+        let config = update_config();
+        let upgrading = args.as_ref().and_then(|args| args.first()).is_some_and(|first| first == "upgrade");
+        if let (Some(args), true, true) = (&args, upgrading, native()) {
+            upgrade(&config, &args[1..]);
+        }
+        // Before anything is answered or handed back. Not for `upgrade`: it
+        // checks for itself, and a background check at level auto would
+        // install beside it.
+        let updates = (!upgrading && !updates_off()).then(|| update_check::start(&config));
+        if let (Some(args), true) = (&args, native()) {
+            answer(args, updates);
+        }
     }
     drop(args);
     js_fallback::run(JS_ENTRY)
@@ -93,22 +136,67 @@ fn main() {
 /// hand-back too (`js_fallback::attempt`): a bug in a ported command must
 /// not cost the user their command.
 #[cfg(unix)]
-fn answer(args: &[String]) {
+fn answer(args: &[String], updates: Option<update_check::Updates>) {
     let outcome = js_fallback::attempt(|| {
         let command = commands::recognise(args).ok_or(HandBack)?;
         let machine = runtime::machine()?;
         command.run(&machine)
     });
     if let Some(answer) = outcome {
-        finish(answer);
+        finish(answer, updates);
     }
+}
+
+/// `upgrade [--check] [--to <version>]`, answered by running the package's
+/// updates.mjs with node or bun (`update_check::upgrade`), as the
+/// JavaScript's `upgrade` command does, and the process ends with its exit
+/// code. Returns, for the invocation to be handed back, for anything else
+/// after `upgrade` (`--help`, what yargs rejects), and on a machine where
+/// the JavaScript would not see what the binary sees (`runtime::machine`: a
+/// `.env` that bun would load, a bunfig.toml, …).
+#[cfg(unix)]
+fn upgrade(config: &update_check::Config, args: &[String]) {
+    let mine = js_fallback::attempt(|| {
+        if !plain_upgrade(args) {
+            return Err(HandBack);
+        }
+        runtime::machine().map(drop)
+    });
+    if mine.is_some() {
+        std::process::exit(update_check::upgrade(config, args));
+    }
+}
+
+/// `--check`, `--to <version>` and `--to=<version>`, each at most once:
+/// what updates.mjs reads, in spellings that yargs reads the same way.
+#[cfg(unix)]
+fn plain_upgrade(args: &[String]) -> bool {
+    let (mut check, mut to) = (false, false);
+    let mut rest = args.iter();
+    while let Some(arg) = rest.next() {
+        if arg == "--check" && !check {
+            check = true;
+        } else if arg == "--to" && !to {
+            // yargs takes a word that starts with `-` for an option of its own.
+            match rest.next() {
+                Some(value) if !value.starts_with('-') => to = true,
+                _ => return false,
+            }
+        } else if arg.starts_with("--to=") && !to {
+            to = true;
+        } else {
+            return false;
+        }
+    }
+    true
 }
 
 /// Makes the changes, then prints, then exits. If the first change cannot
 /// be made nothing has happened yet, and the invocation still goes back;
-/// after that there is no way back.
+/// after that there is no way back. The update notice, if there is one,
+/// comes last: on stderr, at a terminal, after the command's own output.
 #[cfg(unix)]
-fn finish(answer: Answer) {
+fn finish(answer: Answer, updates: Option<update_check::Updates>) {
     use std::io::Write as _;
 
     let mut changed = false;
@@ -131,6 +219,10 @@ fn finish(answer: Answer) {
     let _ = std::io::stderr().write_all(answer.stderr.as_bytes());
     let mut stdout = std::io::stdout().lock();
     let _ = stdout.write_all(answer.stdout.as_bytes()).and_then(|()| stdout.flush());
+    drop(stdout);
+    if let Some(updates) = updates {
+        updates.finish();
+    }
     std::process::exit(answer.code)
 }
 
@@ -158,4 +250,36 @@ fn make(change: &Change, changed: &mut bool) -> std::io::Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(all(unix, test))]
+mod tests {
+    use super::plain_upgrade;
+
+    fn plain(args: &[&str]) -> bool {
+        plain_upgrade(&args.iter().map(|arg| arg.to_string()).collect::<Vec<_>>())
+    }
+
+    #[test]
+    fn upgrade_answers_what_updates_mjs_reads_and_hands_back_the_rest() {
+        for args in [&[][..], &["--check"], &["--to", "1.2.3"], &["--to=next"], &["--check", "--to", "a b"], &["--to=", "--check"]] {
+            assert!(plain(args), "{args:?}");
+        }
+        for args in [
+            &["--help"][..],
+            &["-h"],
+            &["--chek"],
+            &["--check", "--check"],
+            &["--to"],
+            &["--to", "-x"],
+            &["--to", "1", "--to", "2"],
+            &["--to=1", "--to", "2"],
+            &["--check=false"],
+            &["--no-check"],
+            &["now"],
+            &["--", "--check"],
+        ] {
+            assert!(!plain(args), "{args:?}");
+        }
+    }
 }

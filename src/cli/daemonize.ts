@@ -1,5 +1,5 @@
 import { daemonName, startDaemon } from "./oxmgr";
-import { selfUpdate } from "./self-update";
+import { selfUpdate, updateSwitches } from "./self-update";
 import { startFallbackDaemon } from "./fallback-daemon";
 
 export interface ServeDaemonOptions {
@@ -44,7 +44,8 @@ export interface ServeDaemonResult {
 export async function launchServeDaemon(opts: ServeDaemonOptions): Promise<ServeDaemonResult> {
   // Upgrade the global install (if that's how we're running) before spawning, so
   // the fresh daemon runs the latest code. startDaemon does delete+start, so a
-  // re-launch replaces any live daemon with the updated one. Non-fatal.
+  // re-launch replaces any live daemon with the updated one. Non-fatal. The
+  // running daemon then checks once a day on its own (watchUpdates).
   await selfUpdate();
 
   const label = opts.name ?? opts.dir.split("/").pop() ?? opts.host;
@@ -56,7 +57,10 @@ export async function launchServeDaemon(opts: ServeDaemonOptions): Promise<Serve
   if (useOxmgr) {
     console.log(`[codehost] starting daemon "${name}" via oxmgr`);
     // startDaemon attempts to self-heal oxmgr once; false means it's unusable here.
-    const ok = await startDaemon({ name, command: argv.map(quote).join(" "), cwd: opts.dir });
+    // CODEHOST_UPDATES and the other update switches go with it: oxmgr gives
+    // the daemon oxmgr's environment, not this one. (The POSIX fallback
+    // supervisor below inherits this process's environment.)
+    const ok = await startDaemon({ name, command: argv.map(quote).join(" "), cwd: opts.dir, env: updateSwitches() });
     if (ok) {
       console.log(`[codehost] daemon started. View: codehost list · Stop: codehost stop ${name}`);
       return { ok: true, name };

@@ -4987,6 +4987,137 @@
       "handback": "not compared"
     },
     {
+      "name": "upgrade --to a version spelled wrong",
+      "args": [
+        "upgrade",
+        "--to",
+        "1.0.0; rm -rf /"
+      ],
+      "handback": {
+        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
+      }
+    },
+    {
+      "name": "upgrade --check --to with a space",
+      "args": [
+        "upgrade",
+        "--check",
+        "--to",
+        "a b"
+      ],
+      "handback": {
+        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
+      }
+    },
+    {
+      "name": "upgrade --to= with nothing",
+      "args": [
+        "upgrade",
+        "--to="
+      ],
+      "handback": {
+        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
+      }
+    },
+    {
+      "name": "upgrade --to=-x",
+      "args": [
+        "upgrade",
+        "--to=-x"
+      ],
+      "handback": {
+        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
+      }
+    },
+    {
+      "name": "upgrade --help",
+      "args": [
+        "upgrade",
+        "--help"
+      ],
+      "handback": "yargs's to answer"
+    },
+    {
+      "name": "upgrade -h",
+      "args": [
+        "upgrade",
+        "-h"
+      ],
+      "handback": "yargs's to answer"
+    },
+    {
+      "name": "upgrade with an unknown option",
+      "args": [
+        "upgrade",
+        "--chek",
+        "--to",
+        "a b"
+      ],
+      "handback": "yargs's to answer"
+    },
+    {
+      "name": "upgrade with a word after it",
+      "args": [
+        "upgrade",
+        "now",
+        "--to",
+        "a b"
+      ],
+      "handback": "yargs's to answer"
+    },
+    {
+      "name": "upgrade --to without a version",
+      "args": [
+        "upgrade",
+        "--to"
+      ],
+      "handback": "yargs's to answer"
+    },
+    {
+      "name": "upgrade --to a word yargs takes for an option",
+      "args": [
+        "upgrade",
+        "--to",
+        "-x"
+      ],
+      "handback": "yargs's to answer"
+    },
+    {
+      "name": "upgrade --to twice",
+      "args": [
+        "upgrade",
+        "--to",
+        "a b",
+        "--to",
+        "c d"
+      ],
+      "handback": "yargs makes an array of it"
+    },
+    {
+      "name": "upgrade beside a .env setting variables that are not set",
+      "files": {
+        ".env": "npm_config_registry=http://127.0.0.1:1/\n"
+      },
+      "args": [
+        "upgrade",
+        "--to",
+        "a b"
+      ],
+      "handback": "bun loads them for the JavaScript"
+    },
+    {
+      "name": "upgrade with CODEHOST_NO_NATIVE=1",
+      "env": {
+        "CODEHOST_NO_NATIVE": "1"
+      },
+      "args": [
+        "upgrade",
+        "--to",
+        "a b"
+      ],
+      "handback": "the way out: everything goes back"
+    },
+    {
       "name": "verify: open beside a tsconfig.json with a paths pattern of two stars",
       "args": [
         "open",

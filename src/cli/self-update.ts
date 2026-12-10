@@ -1,89 +1,203 @@
-import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { statSync } from "node:fs";
+import { dirname } from "node:path";
+import {
+  DAY,
+  canUpdate,
+  check,
+  compareVersions,
+  findGlobalInstall,
+  installCommand,
+  level,
+  packageRoot,
+  stateFile,
+  upgrade,
+  versionAt,
+  watch,
+} from "../../updates.mjs";
 
-// Best-effort self-update, run right before a daemon is (re)spawned (see the top
-// of launchServeDaemon). Re-launching `setup` or `serve -d` replaces the managed
-// daemon (oxmgr delete + start), so upgrading the global package here means the
-// fresh daemon process runs the new code — there's no in-place restart, so this
-// never trips oxmgr's `on-failure` policy and never drops a live session
-// mid-flight. A days-old daemon only updates on the next launcher run.
+// How codehost keeps itself current: update level U4 with U2 for running
+// daemons (https://github.com/snomiao/rustify/blob/main/docs/updates.md).
+// The checks, the notice, `upgrade` and the background install are
+// updates.mjs at the package root, a copy of rustify's updates template; this
+// file is codehost's use of it:
+//
+//   - src/cli/index.ts calls onStart first: a background check at most once a
+//     day, which installs a newer release (level "auto"), and the notice on
+//     stderr when the command exits;
+//   - `codehost upgrade` is upgradeCodehost;
+//   - selfUpdate runs right before a daemon is (re)spawned, so the fresh
+//     daemon runs the new code;
+//   - watchUpdates keeps a daemon that runs for days told, in its log.
+//
+// None of it touches a checkout, an npx/bunx run or a project's copy: only a
+// global install the user can write to is ever updated.
 
-const REGISTRY_LATEST = "https://registry.npmjs.org/codehost/latest";
-const FETCH_TIMEOUT_MS = 5_000;
-const INSTALL_TIMEOUT_MS = 120_000;
+type Env = Record<string, string | undefined>;
+
+export const PKG = "codehost";
+export const TOOL = "codehost";
+/** U4: install a newer release in the background. CODEHOST_UPDATES=off|notify|auto picks another. */
+export const LEVEL = "auto";
+
+/** CODEHOST_NO_SELF_UPDATE=1, the switch of earlier releases, is CODEHOST_UPDATES=off. */
+export function updatesEnv(env: Env = process.env): Env {
+  return env.CODEHOST_NO_SELF_UPDATE === "1" ? { ...env, CODEHOST_UPDATES: "off" } : env;
+}
+
+/** The variables that switch updates, as this process has them. oxmgr starts a
+ *  daemon with its own environment, not the launcher's, so these are handed
+ *  over explicitly: a user who turned updates off keeps them off in the daemon. */
+export function updateSwitches(env: Env = process.env): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const name of ["CODEHOST_UPDATES", "CODEHOST_NO_SELF_UPDATE", "CODEHOST_NO_UPDATE_NOTIFIER", "NO_UPDATE_NOTIFIER"]) {
+    const value = env[name];
+    if (value) out[name] = value;
+  }
+  return out;
+}
+
+/** This copy of codehost (`from` is a file or directory inside it) and its version. */
+function self(from: string | URL = import.meta.url): { root: string | null; current: string | null } {
+  const root = packageRoot(from, PKG);
+  return { root, current: root ? versionAt(root) : null };
+}
+
+type Writable = { write(text: string): unknown };
+
+/** `codehost upgrade [--check] [--to <version>]`; resolves to the exit code. */
+export async function upgradeCodehost(
+  args: string[],
+  opts: { from?: string | URL; env?: Env; out?: Writable; err?: Writable } = {},
+): Promise<number> {
+  const { root, current } = self(opts.from);
+  const err = opts.err ?? process.stderr;
+  if (!root || !current) {
+    err.write("codehost upgrade: cannot find codehost's own package.json\n");
+    return 1;
+  }
+  return upgrade({ pkg: PKG, tool: TOOL, current, root, args, env: opts.env ?? process.env, out: opts.out, err });
+}
+
+export interface SelfUpdateOptions {
+  /** A file or directory inside the copy to update (default: this one). */
+  from?: string | URL;
+  env?: Env;
+  fetchImpl?: typeof fetch;
+  /** Where the progress lines go (default: console.log with the [codehost] prefix). */
+  log?: (line: string) => void;
+}
 
 /**
- * Upgrade the global `codehost` to the latest published version if we're running
- * from a real global install (`bun add -g` / `npm i -g`). A dev checkout or a
- * `bunx` run is left untouched so we never clobber the user's global copy.
+ * Updates a global install to the newest release before a daemon is
+ * (re)spawned (see the top of launchServeDaemon), awaited so the fresh daemon
+ * runs the new code. `setup` and `serve -d` replace the managed daemon (oxmgr
+ * delete + start), so this never trips oxmgr's restart policy and never drops
+ * a live session. Between launches, a running daemon keeps itself told with
+ * watchUpdates.
  *
- * Fully non-fatal: an offline registry, a slow network, or a failed `bun add`
- * must never stop the server from launching — every failure path just logs and
- * returns. Disable entirely with CODEHOST_NO_SELF_UPDATE=1.
+ * It installs with the package manager that installed this copy (found by
+ * where the copy is, not by what runs it), never to an older version than this
+ * one (a prerelease newer than `latest` stays), and only into a global install
+ * the user can write to. Fully non-fatal: an offline registry or a failed
+ * install only logs, and the daemon starts on the version there is. Off with
+ * CODEHOST_UPDATES=off or notify, or CODEHOST_NO_SELF_UPDATE=1.
  */
-export async function selfUpdate(): Promise<void> {
-  if (process.env.CODEHOST_NO_SELF_UPDATE === "1") return;
+export async function selfUpdate(opts: SelfUpdateOptions = {}): Promise<void> {
+  const env = updatesEnv(opts.env);
+  const say = opts.log ?? ((line: string) => console.log(`[codehost] ${line}`));
   try {
-    if (!isGlobalInstall()) return; // dev checkout or bunx: don't touch the global
+    if (level(TOOL, LEVEL, env) !== "auto") return;
+    const { root, current } = self(opts.from);
+    const install = root ? findGlobalInstall(root, env) : null;
+    if (!root || !current || !install) return; // a checkout, npx/bunx, a project's copy: never touched
 
-    const installed = currentVersion();
-    if (!installed) return; // can't locate our own package.json — don't risk it
+    const asked = Date.now();
+    const known = await check({ pkg: PKG, tool: TOOL, current, root, env, fetchImpl: opts.fetchImpl, now: asked });
+    // A check that did not reach the registry keeps the `latest` of an older one.
+    if (known.checked !== String(asked)) return;
+    const latest = known.latest;
+    if (!latest || compareVersions(latest, current) <= 0) return; // up to date, or newer than latest
+    const command = installCommand(install.manager, `${PKG}@${latest}`);
+    if (!canUpdate(install)) {
+      say(`codehost ${latest} is available, but ${dirname(install.root)} is not writable by you. Update: ${command}`);
+      return;
+    }
 
-    const latest = await fetchLatest();
-    if (!latest || latest === installed) return;
-
-    console.log(`[codehost] updating codehost ${installed} → ${latest}…`);
-    const r = spawnSync(process.execPath, ["add", "-g", `codehost@${latest}`], {
-      stdio: "inherit",
-      timeout: INSTALL_TIMEOUT_MS,
-    });
-    if (r.status === 0) {
-      console.log(`[codehost] updated to ${latest}; the new daemon will run it.`);
+    say(`updating codehost ${current} → ${latest}: ${command}`);
+    const now = Date.now();
+    const after = await check({ pkg: PKG, tool: TOOL, current, root, env, fetchImpl: opts.fetchImpl, auto: true, now });
+    // Another codehost process (a background check that this run's onStart
+    // started, a daemon's) may hold the install lock: let it finish before the
+    // daemon is started from these files.
+    await installSettled(env, say);
+    const onDisk = versionAt(root);
+    if (onDisk && compareVersions(onDisk, current) > 0) {
+      say(`updated codehost to ${onDisk}; the new daemon runs it.`);
+    } else if (after.installed === latest) {
+      // pnpm installs a version beside the old one, which this command still runs from.
+      say(`installed codehost ${latest}; run this command again to start the daemon on it (this is ${current}).`);
     } else {
-      console.warn(`[codehost] self-update to ${latest} failed; continuing on ${installed}.`);
+      const failed = after.failed?.startsWith(`${now} `) ? ` (${after.failed.slice(String(now).length + 1)})` : "";
+      say(`could not update codehost to ${latest}${failed}; continuing on ${current}. Update: ${command}`);
     }
   } catch (err) {
-    console.warn(`[codehost] self-update skipped: ${(err as Error).message}`);
+    say(`self-update skipped: ${(err as Error).message}`);
   }
 }
 
-/** Version from our own package.json (src/cli → package root is two up). */
-function currentVersion(): string | null {
-  try {
-    const pkg = JSON.parse(
-      readFileSync(join(import.meta.dir, "..", "..", "package.json"), "utf8"),
-    ) as { version?: unknown };
-    return typeof pkg.version === "string" ? pkg.version : null;
-  } catch {
-    return null;
+/** Waits while another process holds the lock updates.mjs takes around a
+ *  background install (`<state file>.install-lock`), as long as the lock is
+ *  not stale by updates.mjs's own rule (ten minutes) and at most five minutes. */
+async function installSettled(env: Env, say: (line: string) => void): Promise<void> {
+  const lock = `${stateFile(TOOL, env)}.install-lock`;
+  const started = Date.now();
+  let told = false;
+  for (;;) {
+    let age: number;
+    try {
+      age = Date.now() - statSync(lock).mtimeMs;
+    } catch {
+      return; // no lock: nothing is installing
+    }
+    if (age >= 10 * 60_000 || Date.now() - started >= 5 * 60_000) return;
+    if (!told && Date.now() - started >= 1000) {
+      say("waiting for another codehost update to finish…");
+      told = true;
+    }
+    await new Promise((r) => setTimeout(r, 250));
   }
+}
+
+export interface WatchOptions {
+  from?: string | URL;
+  env?: Env;
+  /** Between two registry checks (default a day, the schedule every codehost run shares). */
+  interval?: number;
+  /** Between two looks at the state (default updates.mjs's: an hour). */
+  every?: number;
 }
 
 /**
- * True only when this file lives in a well-known *global* package directory we
- * own. Conservative on purpose: anything unrecognized (dev repo, bunx cache,
- * unusual layout) returns false so we skip rather than risk overwriting the
- * wrong tree.
+ * U2 for a daemon that runs for days (`serve`, `dev`, `expose`): updates.mjs's
+ * watch(). When a check is due by the shared daily schedule it starts
+ * `updates.mjs check` detached (with --auto at level auto, so a newer release
+ * is installed by that child, never inside the daemon), and hands each new
+ * notice to `log` once, worked out for the version this daemon runs.
+ *
+ * It never restarts the daemon: oxmgr restarts only a daemon that fails
+ * (`--restart=on-failure`), and the fallback supervisor stops on a clean exit,
+ * so an installed update runs from the daemon's next launch, which the notice
+ * says. Returns a function that stops it.
  */
-function isGlobalInstall(): boolean {
-  const dir = import.meta.dir.replace(/\\/g, "/");
-  return (
-    dir.includes("/.bun/install/global/node_modules/codehost/") || // bun add -g
-    dir.includes("/lib/node_modules/codehost/") // npm i -g (unix default prefix)
-  );
-}
-
-/** Latest published version per the npm registry, or null on any failure. */
-async function fetchLatest(): Promise<string | null> {
-  try {
-    const res = await fetch(REGISTRY_LATEST, {
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { version?: unknown };
-    return typeof data.version === "string" ? data.version : null;
-  } catch {
-    return null;
-  }
+export function watchUpdates(log: (text: string) => void, opts: WatchOptions = {}): () => void {
+  return watch({
+    pkg: PKG,
+    tool: TOOL,
+    from: opts.from ?? import.meta.url,
+    level: LEVEL,
+    interval: opts.interval ?? DAY,
+    every: opts.every,
+    onNotice: log,
+    env: updatesEnv(opts.env),
+  });
 }
