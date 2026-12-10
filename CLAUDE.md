@@ -24,6 +24,10 @@ Object (signal.codehost.dev) only relays signaling. See README.md for the archit
 
 `src/shared/signaling.ts` is the wire contract for the page, the daemon, AND the Worker. Deployed
 daemons run many npm versions, so **only make additive/optional changes** to the protocol.
+Daemons send their codehost version and `ROOM_PROTOCOL` in `PeerMeta`; raise `ROOM_PROTOCOL` only
+for a change that peers on the old number cannot work with (additive changes keep it). The Worker
+refuses daemons below `MIN_DAEMON_VERSION` when that variable is set (unset by default; deploy.yml
+deploys the Worker on every push to main, so keep it safe unset).
 
 The connecting role is `"client"`, but `"viewer"` remains a valid wire value: receivers accept
 either via `isClientRole`, and new code still EMITS `CLIENT_WIRE_ROLE` (currently `"viewer"`)

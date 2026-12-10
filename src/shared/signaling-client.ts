@@ -2,6 +2,7 @@ import {
   type ClientMessage,
   type PeerInfo,
   type PeerMeta,
+  type RefusedPeer,
   type Role,
   type ServerMessage,
   newPeerId,
@@ -14,8 +15,13 @@ export interface SignalingClientOptions {
   role: Role;
   meta?: PeerMeta;
   peerId?: string;
-  onPeers?: (peers: PeerInfo[], now?: number) => void;
+  /** `refused`: daemons the room would not admit lately (P3), when it says. */
+  onPeers?: (peers: PeerInfo[], now?: number, refused?: RefusedPeer[]) => void;
   onSignal?: (from: string, data: unknown) => void;
+  /** The room will not admit this peer (P3: a daemon older than its minimum
+   *  version); `reason` says why and how to update. The socket closes next,
+   *  and the client keeps retrying at the slowest pace. */
+  onRefused?: (reason: string) => void;
   onOpen?: () => void;
   /** Called on every socket close. `info` carries the WebSocket close code,
    *  reason, and how long the socket stayed open (ms) — for diagnosing networks
@@ -192,8 +198,14 @@ export class SignalingClient {
       } catch {
         return;
       }
-      if (msg.type === "peers") this.opts.onPeers?.(msg.peers, msg.now);
+      if (msg.type === "peers") this.opts.onPeers?.(msg.peers, msg.now, msg.refused);
       else if (msg.type === "signal") this.opts.onSignal?.(msg.from, msg.data);
+      else if (msg.type === "refused") {
+        // Nothing changes for this process until it is updated and started
+        // again, or the room lowers its minimum: ask again only now and then.
+        this.reconnectDelay = RECONNECT_MAX_MS;
+        this.opts.onRefused?.(msg.reason);
+      }
     };
 
     ws.onclose = (ev) => {

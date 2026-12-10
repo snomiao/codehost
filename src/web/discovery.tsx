@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { type AgentInfo, type PeerInfo, type WorkspaceInfo, CLIENT_WIRE_ROLE, isClientRole } from "../shared/signaling";
+import { type AgentInfo, type PeerInfo, type RefusedPeer, type WorkspaceInfo, CLIENT_WIRE_ROLE, isClientRole } from "../shared/signaling";
 import { TOKEN_REQUIREMENTS, validateToken } from "../shared/token";
 import { SignalingClient } from "../shared/signaling-client";
 import type { RtcSignal } from "../shared/rtc";
@@ -25,6 +25,8 @@ import {
 } from "../shared/repo";
 import { getRooms, historyFor, recordConnection, setRooms } from "./history";
 import { deriveTags, matchQuery, roomLabels, shortRoomLabel, tagKey } from "../shared/tags";
+import { newestVersion, versionNote } from "../shared/version";
+import { PAGE_VERSION } from "./build";
 
 const TOKEN_KEY = "codehost.token";
 
@@ -225,6 +227,8 @@ function RoomClient(props: {
   token: string;
   label: string;
   onPeers: (peers: PeerInfo[]) => void;
+  /** Daemons the room refused lately (P3: older than its minimum version). */
+  onRefused: (refused: RefusedPeer[]) => void;
   onRoster: (clients: PeerInfo[], now?: number) => void;
   onStatus: (open: boolean) => void;
   onSignal: (from: string, data: unknown) => void;
@@ -246,8 +250,9 @@ function RoomClient(props: {
       meta: { name: label },
       onOpen: () => cb.current.onStatus(true),
       onClose: () => cb.current.onStatus(false),
-      onPeers: (peers, now) => {
+      onPeers: (peers, now, refused) => {
         cb.current.onPeers(peers.filter((p) => p.role === "server"));
+        cb.current.onRefused(refused ?? []);
         // Other clients in the room (not us) — surfaced as the roster.
         cb.current.onRoster(peers.filter((p) => isClientRole(p.role) && p.peerId !== client.peerId), now);
       },
@@ -341,6 +346,13 @@ export function Discovery() {
 
   // Per-room discovery state, merged into one workspace list below.
   const [serversByRoom, setServersByRoom] = useState<Record<string, PeerInfo[]>>({});
+  // Daemons each room refused lately (P3: older than the room's minimum
+  // version), listed with the room's reason so a missing server is explained.
+  const [refusedByRoom, setRefusedByRoom] = useState<Record<string, RefusedPeer[]>>({});
+  // The registry's `latest` codehost (null until it answers, or offline): with
+  // the version this page was built from, the newest version the page knows
+  // of, which each server's version is shown against (P2).
+  const [registryLatest, setRegistryLatest] = useState<string | null>(null);
   const [roomOpen, setRoomOpen] = useState<Record<string, boolean>>({});
   // Other clients (browsers) per room, for the "In this room" roster, plus the
   // worker clock from the latest peers message for relative join times.
@@ -452,6 +464,20 @@ export function Discovery() {
   useEffect(() => {
     setRooms(tokens);
   }, [tokens]);
+
+  // Ask the registry once per page load for the latest codehost (P2). The npm
+  // registry answers any origin; offline, the page's own version stands alone.
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetch("https://registry.npmjs.org/codehost/latest", { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { version?: unknown } | null) => {
+        if (typeof d?.version === "string") setRegistryLatest(d.version);
+      })
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, []);
+  const newestKnown = newestVersion(PAGE_VERSION, registryLatest);
 
   // Register the Service Worker + connection broker once. The broker shares one
   // WebRTC connection per server across tabs; on owner failover it asks us to
@@ -585,6 +611,11 @@ export function Discovery() {
     if (activeRoomRef.current === t) disconnect();
     setTokens((prev) => prev.filter((x) => x !== t));
     setServersByRoom((m) => {
+      const n = { ...m };
+      delete n[t];
+      return n;
+    });
+    setRefusedByRoom((m) => {
       const n = { ...m };
       delete n[t];
       return n;
@@ -1211,6 +1242,10 @@ export function Discovery() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rootServerKey]);
+  // Refused daemons across the joined rooms (P3), once each.
+  const refusedServers = tokens
+    .flatMap((t) => refusedByRoom[t] ?? [])
+    .filter((r, i, all) => all.findIndex((x) => x.peerId === r.peerId) === i);
   const onlineRooms = tokens.filter((t) => roomOpen[t]).length;
   // Human room labels — the room chips read as "Hosts": named by the machines
   // inside, disambiguated (user@name, then ·hash) when two rooms collide, and
@@ -1296,6 +1331,9 @@ export function Discovery() {
       token={t}
       label={labelRef.current}
       onPeers={(peers) => setServersByRoom((m) => ({ ...m, [t]: peers }))}
+      onRefused={(refused) =>
+        setRefusedByRoom((m) => ((m[t]?.length ?? 0) === 0 && refused.length === 0 ? m : { ...m, [t]: refused }))
+      }
       onRoster={(clients, now) => {
         setClientsByRoom((m) => ({ ...m, [t]: clients }));
         if (now) setRoomNow(now);
@@ -1799,7 +1837,19 @@ export function Discovery() {
                               </>
                             );
                           })()}
-                          <div style={styles.idLine}>peer {s.peerId.slice(0, 8)}</div>
+                          {(() => {
+                            // P2: which codehost the host runs, marked when it is
+                            // older than the newest the page knows of.
+                            const v = versionNote(s.meta, newestKnown);
+                            return (
+                              <div style={styles.idLine}>
+                                peer {s.peerId.slice(0, 8)} ·{" "}
+                                <span style={v.older ? styles.versionOld : undefined} title={v.title}>
+                                  {v.text}
+                                </span>
+                              </div>
+                            );
+                          })()}
                           {isActive && (
                             <div style={connState === "denied" ? styles.echoBad : styles.echo}>
                               {connState === "connecting" && "negotiating WebRTC…"}
@@ -1827,6 +1877,30 @@ export function Discovery() {
               <p style={styles.dim}>No workspace matches your filter.</p>
             )}
           </div>
+
+          {refusedServers.length > 0 && (
+            // P3: daemons a room refused for their version — not connectable,
+            // listed so the missing host is explained, with how to update it.
+            <section style={styles.refusedSection}>
+              <div style={styles.rosterHead}>Not admitted · too old for the room</div>
+              <ul style={styles.list}>
+                {refusedServers.map((r) => (
+                  <li key={r.peerId} style={{ ...styles.card, ...styles.cardRefused }}>
+                    <div style={styles.cardMain}>
+                      <div style={styles.cardName}>{r.meta?.name || r.meta?.host || r.peerId.slice(0, 8)}</div>
+                      <div style={styles.idLine}>
+                        {r.meta?.user ? `${r.meta.user}@` : ""}
+                        {r.meta?.host ?? "unknown host"}
+                        {r.meta?.cwd ? ` · ${r.meta.cwd}` : ""}
+                        {r.meta?.version ? ` · v${r.meta.version}` : " · no version"}
+                      </div>
+                      <div style={styles.echoBad}>{r.reason}</div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {tokens.length > 0 && (
             <section style={styles.rosterSection}>
@@ -1915,6 +1989,9 @@ const styles: Record<string, React.CSSProperties> = {
     border: "1px solid var(--ch-border)", background: "transparent", color: "var(--ch-text-muted)", cursor: "pointer",
   },
   idLine: { fontFamily: "monospace", fontSize: 11, color: "var(--ch-text-dim2)", marginTop: 6 },
+  versionOld: { color: "var(--ch-accent-amber)" },
+  refusedSection: { marginTop: 8 },
+  cardRefused: { borderStyle: "dashed" },
   // Workspace links flow into columns on wide screens (a busy root daemon can
   // advertise 50+ checkouts — a single column wasted the whole viewport).
   wsRow: {

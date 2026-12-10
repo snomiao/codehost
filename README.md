@@ -156,6 +156,29 @@ This follows the update levels of rustify's
    and streams the response back. VS Code's WebSockets are routed the same way
    via an injected `window.WebSocket` shim inside the iframe.
 
+### Versions in a room
+
+Daemons in one room update at different times, and each one gives whoever
+holds the token a shell. So the room keeps track of their versions:
+
+- Each daemon tells the room which codehost version it runs and which room
+  protocol it speaks (`PeerMeta.version` and `PeerMeta.protocol`, the latter
+  `ROOM_PROTOCOL` in `src/shared/signaling.ts`, raised only by an incompatible
+  change). Both fields are optional, so older daemons and pages keep working.
+- codehost.dev shows each server's version on its card, and marks one older
+  than the newest version the page knows of (the version it was built from, or
+  npm's `latest`). A server that sends no version runs a codehost from before
+  this, so it is marked too.
+- The signaling Worker can refuse daemons below a minimum version: set
+  `MIN_DAEMON_VERSION` in `worker/wrangler.jsonc` `vars` (or as a Worker
+  secret). A refused daemon's join fails with its version and how to update,
+  which it writes to its log, and the page lists it under "Not admitted" with
+  the same reason. Pages are never refused. Unset, as it is by default, every
+  version joins as before.
+
+After a security fix: publish it, `npm deprecate` the affected versions, then
+raise `MIN_DAEMON_VERSION` so daemons on them are refused until they update.
+
 ## Development
 
 ```bash
