@@ -1,3 +1,10 @@
+## [0.40.2](https://github.com/snomiao/codehost/compare/v0.40.1...v0.40.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* ch and codehost on a machine with node and no bun ([1cb5425](https://github.com/snomiao/codehost/commit/1cb5425cf9bec871dbe73228b4b60fa31019cf54))
+
 ## [0.40.1](https://github.com/snomiao/codehost/compare/v0.40.0...v0.40.1) (2026-12-05)
 
 
