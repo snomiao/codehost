@@ -9,5 +9,7 @@
     "noEmit": true,
     "types": ["@cloudflare/workers-types"]
   },
-  "include": ["**/*.ts", "../src/shared/signaling.ts", "../src/shared/token.ts"]
+  "include": ["**/*.ts", "../src/shared/signaling.ts", "../src/shared/token.ts", "../src/shared/version.ts"],
+  // Tests run under bun (bun test), whose types are not the Worker's.
+  "exclude": ["**/*.test.ts"]
 }

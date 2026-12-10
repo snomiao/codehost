@@ -1,9 +1,11 @@
 import { validateToken } from "../src/shared/token";
-import { Room } from "./room";
+import { Room, type RoomEnv } from "./room";
 
 export { Room };
 
-interface Env {
+/** The Room is constructed with this same environment (see RoomEnv for
+ *  MIN_DAEMON_VERSION, the room's minimum daemon version, unset by default). */
+interface Env extends RoomEnv {
   ROOM: DurableObjectNamespace;
 }
 

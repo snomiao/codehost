@@ -2,9 +2,11 @@ import { watch } from "node:fs";
 import { basename, dirname } from "node:path";
 import { type PeerMeta, isClientRole, newPeerId } from "../shared/signaling";
 import { SignalingClient } from "../shared/signaling-client";
+import { versioned } from "../shared/version";
 import { Approver, type ApprovePolicy } from "./approver";
 import { RtcDaemon } from "./rtc-daemon";
 import { type LocalRequest, Tunnel } from "./tunnel";
+import { CODEHOST_VERSION } from "./version";
 import {
   handleProvision,
   handleProvisionConfig,
@@ -104,13 +106,24 @@ export async function runServer(opts: RunServerOptions): Promise<never> {
     notifyPending: (clientId) => client.sendSignal(clientId, { kind: "pending" }),
   });
 
+  // P1: the room, and every page in it, learns which codehost this daemon
+  // runs and which room protocol it speaks.
+  const advertised = (meta: PeerMeta): PeerMeta => versioned(meta, CODEHOST_VERSION);
+  // P3: a room with a minimum version may refuse this one; say why once (the
+  // client keeps retrying, slowly, in case the minimum is lowered).
+  let refusedFor = "";
+
   const client = new SignalingClient({
     url: opts.signal,
     token: opts.token,
     role: "server",
     peerId,
-    meta: opts.meta,
+    meta: advertised(opts.meta),
     onOpen: () => console.log(`[codehost] registered as "${opts.meta.name}" (${peerId.slice(0, 8)})`),
+    onRefused: (reason) => {
+      if (reason !== refusedFor) console.warn(`[codehost] the room refused this daemon: ${reason}`);
+      refusedFor = reason;
+    },
     onClose: (info) => {
       // Surface the close code + how long the socket lived: a near-instant drop
       // (low ms) points at a middlebox killing the WebSocket after the upgrade,
@@ -129,7 +142,7 @@ export async function runServer(opts: RunServerOptions): Promise<never> {
 
   // Re-advertise when the workspace set changes (provision, manual clone),
   // throttled so a burst of changes is at most one room push per MIN_META_PUSH_MS.
-  let sentMeta = JSON.stringify(opts.meta); // last meta the room actually has
+  let sentMeta = JSON.stringify(advertised(opts.meta)); // last meta the room actually has
   let lastPushAt = 0; // ms of the last updateMeta send (0 = none since connect)
   let pushTimer: ReturnType<typeof setTimeout> | null = null;
   const sendMeta = (meta: PeerMeta) => {
@@ -141,7 +154,7 @@ export async function runServer(opts: RunServerOptions): Promise<never> {
   };
   const refreshMeta = () => {
     if (!opts.refreshMeta) return;
-    const meta = opts.refreshMeta();
+    const meta = advertised(opts.refreshMeta());
     if (JSON.stringify(meta) === sentMeta) return; // unchanged — nothing to do
     const wait = MIN_META_PUSH_MS - (Date.now() - lastPushAt);
     if (wait <= 0) {
@@ -154,7 +167,7 @@ export async function runServer(opts: RunServerOptions): Promise<never> {
       // freshest meta when it fires, so coalesced changes all ship at once.
       pushTimer = setTimeout(() => {
         pushTimer = null;
-        sendMeta(opts.refreshMeta!());
+        sendMeta(advertised(opts.refreshMeta!()));
       }, wait);
     }
   };

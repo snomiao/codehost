@@ -23,6 +23,19 @@ export function isClientRole(role: Role): boolean {
   return role === "client" || role === "viewer";
 }
 
+/**
+ * The room wire protocol a daemon speaks (`PeerMeta.protocol`): one integer,
+ * raised only by a change that peers on the old number cannot work with (a
+ * message they would misread, a field they must have). Additive, optional
+ * changes like every one so far keep it, so it starts at 1. A daemon that
+ * does not send it predates the field and speaks 1.
+ */
+export const ROOM_PROTOCOL = 1;
+
+/** WebSocket close code of a join the room refuses (P3: a daemon older than
+ *  the room's minimum version); the close reason says why. */
+export const REFUSED_CLOSE_CODE = 4403;
+
 /** One live agent CLI session on the daemon's machine (sourced from agent-yes's
  *  registry) — advertised so clients can see which agents run where. Interact
  *  with it over the tunnel's `/__codehost/agent-yes/*` proxy. */
@@ -64,6 +77,14 @@ export interface WorkspaceInfo {
 export interface PeerMeta {
   /** Human label. Server: defaults to hostname. Client: a browser/OS label. */
   name: string;
+  /**
+   * Server: the codehost package version the daemon runs, e.g. "0.42.0" —
+   * shown on the page, and compared with the room's minimum when one is set
+   * (worker/room.ts). Absent on daemons from before it was added.
+   */
+  version?: string;
+  /** Server: the room wire protocol it speaks, `ROOM_PROTOCOL`. Absent: 1. */
+  protocol?: number;
   /** Server only: directory the VS Code instance is serving (repo dir or root). */
   cwd?: string;
   /** Server only: hostname of the machine running the daemon. */
@@ -135,6 +156,19 @@ export interface PeerInfo {
   since?: number;
 }
 
+/** A daemon the room refused to admit (P3), kept a few minutes so the page
+ *  can say why that server is missing. It is not in the room: no signal
+ *  reaches it. */
+export interface RefusedPeer {
+  peerId: string;
+  /** Its identity fields (name, host, user, hostId, kind, cwd, version, …). */
+  meta: PeerMeta | null;
+  /** Why, and how to update: the text of the `refused` message it got. */
+  reason: string;
+  /** Worker clock (ms) of its latest refused attempt. */
+  at: number;
+}
+
 // ---- Client -> Server ----
 
 /** First message after connecting: identify role + (for servers) metadata. */
@@ -186,6 +220,9 @@ export interface PeersMessage {
    *  client renders relative join ages without trusting its own clock. Absent
    *  from older workers. */
   now?: number;
+  /** Daemons the room refused lately (P3), for the page to show. Absent when
+   *  there are none, from older workers, and while no minimum is set. */
+  refused?: RefusedPeer[];
 }
 
 /** A signal relayed from another peer. */
@@ -195,7 +232,18 @@ export interface RelayedSignalMessage {
   data: unknown;
 }
 
-export type ServerMessage = WelcomeMessage | PeersMessage | RelayedSignalMessage;
+/** The room will not admit this daemon (P3): sent instead of `welcome`, right
+ *  before the room closes the socket with REFUSED_CLOSE_CODE. Older daemons
+ *  ignore the message and log the close reason, a shorter form of `reason`. */
+export interface RefusedMessage {
+  type: "refused";
+  /** The version it runs, the oldest the room accepts, and how to update. */
+  reason: string;
+  /** The room's minimum version. */
+  minVersion: string;
+}
+
+export type ServerMessage = WelcomeMessage | PeersMessage | RelayedSignalMessage | RefusedMessage;
 
 export function newPeerId(): string {
   return crypto.randomUUID();
