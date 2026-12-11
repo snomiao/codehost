@@ -3,7 +3,7 @@ import "./tempenv"; // must be first: repair an unexpanded TEMP/TMP before any
 // native dep (node-datachannel/bun-pty) or child process reads it.
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
-import { onStart } from "../../updates.mjs";
+import { isUpgrade, onStart } from "../../updates.mjs";
 import { LEVEL, PKG, TOOL, updatesEnv } from "./self-update";
 import { setupCommand } from "./commands/setup";
 import { initCommand } from "./commands/init";
@@ -20,10 +20,10 @@ import { superviseCommand } from "./commands/supervise";
 // Update checks (see self-update.ts): at most once a day a background check,
 // which installs a newer release into a global install (level auto), and the
 // notice on stderr after the command's output. Nothing for a checkout, an
-// npx/bunx run or a project's copy, nor in CI. Not for `upgrade`, which checks
-// and installs for itself: a background check at level auto would install
-// beside it.
-if (hideBin(process.argv)[0] !== "upgrade") {
+// npx/bunx run or a project's copy, nor in CI or under sudo. Not for
+// `upgrade`, which checks and installs for itself: a background check at level
+// auto would install beside it.
+if (!isUpgrade(hideBin(process.argv))) {
   onStart({ pkg: PKG, tool: TOOL, from: import.meta.url, level: LEVEL, env: updatesEnv() });
 }
 

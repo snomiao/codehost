@@ -128,13 +128,23 @@ puts every machine you reach through codehost.dev at risk.
 default) installs, `notify` only tells you, `off` does neither.
 `CODEHOST_NO_SELF_UPDATE=1`, the switch of earlier releases, is
 `CODEHOST_UPDATES=off`. `CODEHOST_NO_UPDATE_NOTIFIER` or `NO_UPDATE_NOTIFIER`
-turns it all off too, and so does running in CI (`CI` set) or with
-`NODE_ENV=test`. On Linux and macOS, `setup` and `-d` pass these switches on to
-the daemon they start.
+turns it all off too, and so does running in CI (`CI` set), with
+`NODE_ENV=test`, or under sudo (`SUDO_USER` set), where root would write into
+your cache. On Linux and macOS, `setup` and `-d` pass these switches on to the
+daemon they start.
 
 Only a global install that you can write to is ever updated. A project's own
 copy (a dependency in its `package.json`), an `npx` or `bunx` run and a
-checkout are never touched: there the project's lockfile decides.
+checkout are never touched: there the project's lockfile decides. Each copy
+keeps its own record of what it found, and `codehost upgrade` waits for an
+update that is being installed in the background instead of installing beside
+it.
+
+The check and the package manager run in codehost's cache directory, with only
+the variables they need (the update switches, `HOME`, `PATH` and the cache
+directories, npm, bun and pnpm settings, proxies): a project's `.env`, which
+bun loads when you run codehost in that directory, and other keys and tokens
+in your environment never reach them.
 
 This follows the update levels of rustify's
 [updates standard](https://github.com/snomiao/rustify/blob/main/docs/updates.md)
