@@ -1,3 +1,11 @@
+# [0.41.0](https://github.com/snomiao/codehost/compare/v0.40.2...v0.41.0) (2026-12-11)
+
+
+### Features
+
+* codehost updates itself, running daemons check daily, and `codehost upgrade` ([fcdb0e1](https://github.com/snomiao/codehost/commit/fcdb0e1f37c9da03c4fd726b053592dde6b25fc9))
+* daemons send their version; codehost.dev shows it; the room can refuse old daemons ([9d71367](https://github.com/snomiao/codehost/commit/9d713672b8912559e7019fd33264e8863f8fe5b6))
+
 ## [0.40.2](https://github.com/snomiao/codehost/compare/v0.40.1...v0.40.2) (2026-12-10)
 
 
