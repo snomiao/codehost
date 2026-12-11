@@ -1,3 +1,10 @@
+## [0.41.2](https://github.com/snomiao/codehost/compare/v0.41.1...v0.41.2) (2026-12-11)
+
+
+### Bug Fixes
+
+* take the updates template v4 ([b11d6ac](https://github.com/snomiao/codehost/commit/b11d6ac344b0e7091b29e1191de16d6f42ff0698)), closes [snomiao/rustify#100](https://github.com/snomiao/rustify/issues/100)
+
 ## [0.41.1](https://github.com/snomiao/codehost/compare/v0.41.0...v0.41.1) (2026-12-11)
 
 
