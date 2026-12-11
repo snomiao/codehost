@@ -111,6 +111,32 @@ fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 
+/// The update state files in `<dir>/cache/codehost`. There is one per copy
+/// (`update-check-<copy id>.txt`), so "none written" looks for any of them.
+fn state_files(dir: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = std::fs::read_dir(dir.join("cache").join("codehost")) else {
+        return Vec::new();
+    };
+    entries
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .filter(|path| path.file_name().and_then(|name| name.to_str()).is_some_and(|name| name.starts_with("update-check")))
+        .collect()
+}
+
+/// Waits up to 20 s for `file` to have something that `done` accepts.
+fn wait_for(file: &Path, done: impl Fn(&str) -> bool) -> String {
+    let started = Instant::now();
+    let mut seen = String::new();
+    while started.elapsed() < Duration::from_secs(20) {
+        seen = std::fs::read_to_string(file).unwrap_or_default();
+        if done(&seen) {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    seen
+}
+
 #[test]
 fn upgrade_check_asks_the_registry() {
     let dir = scratch("upgrade");
@@ -173,29 +199,59 @@ fn a_native_command_starts_the_check_and_nothing_in_ci() {
     std::fs::create_dir_all(&root).unwrap();
     package_at(&root);
     let registry = registry();
-    let state = dir.join("cache").join("codehost").join("update-check.txt");
     let url = "[codehost] https://codehost.dev/github.com/o/r\n";
 
-    let out = codehost(&dir, &root, &registry, &["open", "--print", "--anon", "o/r"], &[("CI", "true")]);
-    assert_eq!((text(&out.stdout).as_str(), text(&out.stderr).as_str()), (url, ""));
-    assert!(!state.exists(), "CI: no state written");
-
-    let out = codehost(&dir, &root, &registry, &["open", "--print", "--anon", "o/r"], &[("CODEHOST_NO_SELF_UPDATE", "1")]);
-    assert_eq!((text(&out.stdout).as_str(), text(&out.stderr).as_str()), (url, ""));
-    assert!(!state.exists(), "CODEHOST_NO_SELF_UPDATE=1 is CODEHOST_UPDATES=off");
+    for (off, why) in [
+        ("CI", "true"),
+        ("CODEHOST_NO_SELF_UPDATE", "1"),
+        ("CODEHOST_UPDATES", "off"),
+        ("SUDO_USER", "someone"),
+    ]
+    .map(|(name, value)| ((name, value), format!("{name}={value}: no state written")))
+    {
+        let out = codehost(&dir, &root, &registry, &["open", "--print", "--anon", "o/r"], &[off]);
+        assert_eq!((text(&out.stdout).as_str(), text(&out.stderr).as_str()), (url, ""));
+        assert_eq!(state_files(&dir), Vec::<PathBuf>::new(), "{why}");
+    }
 
     let out = codehost(&dir, &root, &registry, &["open", "--print", "--anon", "o/r"], &[]);
     assert_eq!((text(&out.stdout).as_str(), text(&out.stderr).as_str()), (url, ""), "the check runs in the background, silent");
-    let started = Instant::now();
-    let mut seen = String::new();
-    while started.elapsed() < Duration::from_secs(20) {
-        seen = std::fs::read_to_string(&state).unwrap_or_default();
-        if seen.contains("checked=") {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
+    // This copy's own state: update-check-<8 hex digits>.txt.
+    let files = state_files(&dir);
+    let [state] = files.as_slice() else { panic!("one state file: {files:?}") };
+    let name = state.file_name().unwrap().to_str().unwrap();
+    let id = name.strip_prefix("update-check-").and_then(|rest| rest.strip_suffix(".txt")).unwrap_or("");
+    assert!(id.len() == 8 && id.chars().all(|c| c.is_ascii_hexdigit()), "{name}");
+    let seen = wait_for(state, |text| text.contains("checked="));
     assert!(seen.contains("latest=9.9.9\n"), "{seen}");
     assert!(seen.contains("command=\n"), "a project's copy gets no command, so no notice: {seen}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_background_check_gets_no_project_variables() {
+    let dir = scratch("clean");
+    let root = dir.join("proj").join("node_modules").join("codehost");
+    std::fs::create_dir_all(&root).unwrap();
+    package_at(&root);
+    // In place of updates.mjs: records where it was started and with what.
+    let seen = dir.join("seen.json");
+    let probe = format!(
+        "import {{ writeFileSync }} from \"node:fs\";\nwriteFileSync({:?}, JSON.stringify({{ cwd: process.cwd(), keys: Object.keys(process.env) }}));\n",
+        seen.display().to_string()
+    );
+    std::fs::write(root.join("updates.mjs"), probe).unwrap();
+    let secrets = [("DOTENV_PRIVATE_KEY", "do-not-pass"), ("PROJECT_TOKEN", "do-not-pass")];
+    let out = codehost(&dir, &root, &registry(), &["open", "--print", "--anon", "o/r"], &secrets);
+    assert_eq!(text(&out.stdout), "[codehost] https://codehost.dev/github.com/o/r\n", "{}", text(&out.stderr));
+    let record = wait_for(&seen, |text| text.ends_with('}'));
+    assert!(record.contains("\"npm_config_registry\""), "{record}");
+    assert!(record.contains("\"XDG_CACHE_HOME\""), "{record}");
+    for (name, _) in secrets {
+        assert!(!record.contains(&format!("\"{name}\"")), "{name} reached the check: {record}");
+    }
+    let cwd = record.split("\"cwd\":\"").nth(1).and_then(|rest| rest.split('"').next()).unwrap_or("");
+    let state_dir = std::fs::canonicalize(dir.join("cache").join("codehost")).unwrap();
+    assert_eq!(Path::new(cwd), state_dir, "it starts in the state directory");
     let _ = std::fs::remove_dir_all(&dir);
 }

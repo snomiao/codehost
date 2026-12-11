@@ -127,9 +127,9 @@ export async function selfUpdate(opts: SelfUpdateOptions = {}): Promise<void> {
     const now = Date.now();
     const after = await check({ pkg: PKG, tool: TOOL, current, root, env, fetchImpl: opts.fetchImpl, auto: true, now });
     // Another codehost process (a background check that this run's onStart
-    // started, a daemon's) may hold the install lock: let it finish before the
-    // daemon is started from these files.
-    await installSettled(env, say);
+    // started, a daemon's) may hold this copy's install lock: let it finish
+    // before the daemon is started from these files.
+    await installSettled(env, root, say);
     const onDisk = versionAt(root);
     if (onDisk && compareVersions(onDisk, current) > 0) {
       say(`updated codehost to ${onDisk}; the new daemon runs it.`);
@@ -145,11 +145,12 @@ export async function selfUpdate(opts: SelfUpdateOptions = {}): Promise<void> {
   }
 }
 
-/** Waits while another process holds the lock updates.mjs takes around a
- *  background install (`<state file>.install-lock`), as long as the lock is
- *  not stale by updates.mjs's own rule (ten minutes) and at most five minutes. */
-async function installSettled(env: Env, say: (line: string) => void): Promise<void> {
-  const lock = `${stateFile(TOOL, env)}.install-lock`;
+/** Waits while another process holds the lock updates.mjs takes around an
+ *  install of the copy at `root` (`<its state file>.install-lock`; the state is
+ *  per copy), as long as the lock is not stale by updates.mjs's own rule (ten
+ *  minutes) and at most five minutes. */
+async function installSettled(env: Env, root: string, say: (line: string) => void): Promise<void> {
+  const lock = `${stateFile(TOOL, env, process.platform, root)}.install-lock`;
   const started = Date.now();
   let told = false;
   for (;;) {

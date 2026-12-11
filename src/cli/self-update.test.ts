@@ -4,7 +4,7 @@
 // fake package managers on PATH; nothing here installs anything for real.
 import { afterAll, describe, expect, test } from "bun:test";
 import { spawn } from "node:child_process";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,19 +68,27 @@ function bunGlobal(base: string, version: string): string {
   return packageAt(join(base, ".bun", "install", "global", "node_modules", "codehost"), version);
 }
 
-/** Fake bun, npm and pnpm: each writes its command line to $FAKE_LOG and, as
- *  an in-place install would, puts the version it was given into
- *  $FAKE_PKG/package.json. $FAKE_FAIL makes them fail. */
-function fakeManagers(base: string): string {
+/** Fake bun, npm and pnpm, found through PATH. Each writes its command line
+ *  to <base>/managers.log, its environment to <base>/managers.env and where it
+ *  started to <base>/managers.cwd, then, as an in-place install would, puts
+ *  the version it was given into <pkg>/package.json (with `fail`, it exits 1
+ *  instead). The paths are written into the scripts: updates.mjs starts the
+ *  package manager in its state directory with only the variables it lets
+ *  through (`childEnv`). */
+function fakeManagers(base: string, pkg: string, { fail = false } = {}): string {
   const bin = join(base, "fake-bin");
   mkdirSync(bin, { recursive: true });
+  const at = (name: string) => `'${join(base, name)}'`;
   for (const name of ["bun", "npm", "pnpm"]) {
     const script = [
       "#!/bin/sh",
-      `echo "${name} $*" >> "$FAKE_LOG"`,
-      `[ -n "$FAKE_FAIL" ] && exit 1`,
+      `echo "${name} $*" >> ${at("managers.log")}`,
+      `env > ${at("managers.env")}`,
+      `pwd -P > ${at("managers.cwd")}`,
+      fail ? "exit 1" : "",
       'for arg in "$@"; do spec="$arg"; done',
-      'printf \'{"name":"codehost","version":"%s","bin":{"codehost":"rustify/codehost","ch":"rustify/ch"}}\' "${spec##*@}" > "$FAKE_PKG/package.json"',
+      "printf '{\"name\":\"codehost\",\"version\":\"%s\",\"bin\":{\"codehost\":\"rustify/codehost\",\"ch\":\"rustify/ch\"}}' " +
+        `"\${spec##*@}" > '${join(pkg, "package.json")}'`,
       "",
     ].join("\n");
     writeFileSync(join(bin, name), script);
@@ -90,20 +98,31 @@ function fakeManagers(base: string): string {
 }
 
 /** An environment made from nothing: no CI, no NODE_ENV, no real cache or managers. */
-function envFor(base: string, pkg: string, url: string, extra: Record<string, string> = {}): Record<string, string> {
+function envFor(
+  base: string,
+  pkg: string,
+  url: string,
+  extra: Record<string, string> = {},
+  managers: { fail?: boolean } = {},
+): Record<string, string> {
   return {
-    PATH: `${fakeManagers(base)}:/usr/bin:/bin`,
+    PATH: `${fakeManagers(base, pkg, managers)}:/usr/bin:/bin`,
     HOME: base,
     XDG_CACHE_HOME: join(base, "cache"),
     LOCALAPPDATA: join(base, "cache"),
     npm_config_registry: url,
-    FAKE_LOG: join(base, "managers.log"),
-    FAKE_PKG: pkg,
     ...extra,
   };
 }
 
 const managerLog = (base: string) => (existsSync(join(base, "managers.log")) ? readFileSync(join(base, "managers.log"), "utf8") : "");
+
+/** The update state files in <base>/cache/codehost: one per copy since the template's v3
+ *  (update-check-<copyId>.txt), so "none written" looks for any of them. */
+const stateFiles = (base: string) => {
+  const dir = join(base, "cache", "codehost");
+  return existsSync(dir) ? readdirSync(dir).filter((name) => name.startsWith("update-check")) : [];
+};
 
 describe("selfUpdate, before a daemon starts", () => {
   test("an npm global install is updated with npm, not with the runtime that runs it", async () => {
@@ -111,8 +130,15 @@ describe("selfUpdate, before a daemon starts", () => {
     const pkg = npmGlobal(base, "0.40.0");
     const reg = registry("0.41.0", ["0.40.0"]);
     const lines: string[] = [];
-    await selfUpdate({ from: pkg, env: envFor(base, pkg, reg.url), log: (l) => lines.push(l) });
+    const env = envFor(base, pkg, reg.url, { DOTENV_PRIVATE_KEY: "do-not-pass", PROJECT_TOKEN: "do-not-pass" });
+    await selfUpdate({ from: pkg, env, log: (l) => lines.push(l) });
     expect(managerLog(base)).toBe("npm install -g codehost@0.41.0\n");
+    // npm starts in the state directory, with what it needs and no project's keys.
+    const seen = readFileSync(join(base, "managers.env"), "utf8");
+    expect(seen).toContain(`npm_config_registry=${reg.url}`);
+    expect(seen).not.toContain("DOTENV_PRIVATE_KEY");
+    expect(seen).not.toContain("PROJECT_TOKEN");
+    expect(readFileSync(join(base, "managers.cwd"), "utf8").trim()).toBe(realpathSync(dirname(stateFile("codehost", env, process.platform, pkg))));
     expect(lines).toEqual([
       "updating codehost 0.40.0 → 0.41.0: npm install -g codehost@0.41.0",
       "updated codehost to 0.41.0; the new daemon runs it.",
@@ -150,12 +176,40 @@ describe("selfUpdate, before a daemon starts", () => {
     expect(lines).toEqual([]);
   });
 
+  test("waits for a background install that holds this copy's install lock, and installs nothing beside it", async () => {
+    const base = tmp();
+    const pkg = npmGlobal(base, "0.40.0");
+    const reg = registry("0.41.0", ["0.40.0"]);
+    const env = envFor(base, pkg, reg.url);
+    // The lock is this copy's: the state, and so its lock, is per copy.
+    const lock = `${stateFile("codehost", env, process.platform, pkg)}.install-lock`;
+    mkdirSync(dirname(lock), { recursive: true });
+    writeFileSync(lock, "");
+    // That background install finishes after 1.3 s, having put 0.41.0 in place.
+    const done = setTimeout(() => {
+      writeFileSync(join(pkg, "package.json"), JSON.stringify({ name: "codehost", version: "0.41.0", bin: { codehost: "rustify/codehost" } }));
+      rmSync(lock);
+    }, 1300);
+    const lines: string[] = [];
+    try {
+      await selfUpdate({ from: pkg, env, log: (l) => lines.push(l) });
+    } finally {
+      clearTimeout(done);
+    }
+    expect(managerLog(base)).toBe("");
+    expect(lines).toEqual([
+      "updating codehost 0.40.0 → 0.41.0: npm install -g codehost@0.41.0",
+      "waiting for another codehost update to finish…",
+      "updated codehost to 0.41.0; the new daemon runs it.",
+    ]);
+  }, 15_000);
+
   test("a failed install is reported, and the daemon starts on what is there", async () => {
     const base = tmp();
     const pkg = npmGlobal(base, "0.40.0");
     const reg = registry("0.41.0", ["0.40.0"]);
     const lines: string[] = [];
-    await selfUpdate({ from: pkg, env: envFor(base, pkg, reg.url, { FAKE_FAIL: "1" }), log: (l) => lines.push(l) });
+    await selfUpdate({ from: pkg, env: envFor(base, pkg, reg.url, {}, { fail: true }), log: (l) => lines.push(l) });
     expect(lines.at(-1)).toBe(
       "could not update codehost to 0.41.0 (npm exited with 1); continuing on 0.40.0. Update: npm install -g codehost@0.41.0",
     );
@@ -184,17 +238,25 @@ describe("selfUpdate, before a daemon starts", () => {
     }
     expect(reg.seen).toEqual([]);
     expect(managerLog(base)).toBe("");
+    expect(stateFiles(base)).toEqual([]);
   });
 
-  test("off with CODEHOST_NO_SELF_UPDATE=1, CODEHOST_UPDATES=off or notify, and in CI", async () => {
-    const switches: Record<string, string>[] = [{ CODEHOST_NO_SELF_UPDATE: "1" }, { CODEHOST_UPDATES: "off" }, { CODEHOST_UPDATES: "notify" }, { CI: "true" }];
+  test("off with CODEHOST_NO_SELF_UPDATE=1, CODEHOST_UPDATES=off or notify, in CI, and under sudo", async () => {
+    const switches: Record<string, string>[] = [
+      { CODEHOST_NO_SELF_UPDATE: "1" },
+      { CODEHOST_UPDATES: "off" },
+      { CODEHOST_UPDATES: "notify" },
+      { CI: "true" },
+      { SUDO_USER: "someone" },
+    ];
     for (const extra of switches) {
       const base = tmp();
       const pkg = npmGlobal(base, "0.40.0");
       const reg = registry("0.41.0", ["0.40.0"]);
       await selfUpdate({ from: pkg, env: envFor(base, pkg, reg.url, extra), log: () => {} });
       expect(reg.seen).toEqual([]);
-      expect(existsSync(stateFile("codehost", envFor(base, pkg, reg.url)))).toBe(false);
+      expect(stateFiles(base)).toEqual([]);
+      expect(managerLog(base)).toBe("");
     }
   });
 });
@@ -276,7 +338,7 @@ describe("watchUpdates, in a running daemon", () => {
     await Bun.sleep(300);
     stop();
     expect(reg.seen).toEqual([]);
-    expect(existsSync(stateFile("codehost", env))).toBe(false);
+    expect(stateFiles(base)).toEqual([]);
   });
 });
 
@@ -312,7 +374,7 @@ describe("the CLI entry", () => {
     expect(r.stdout).toContain(`codehost 9.9.9 is available (this is ${repoVersion}).\n`);
     expect(r.stdout).toContain("Update it where it was installed (a checkout).");
     expect(r.status).toBe(0);
-    expect(readState(stateFile("codehost", env)).latest).toBe("9.9.9");
+    expect(readState(stateFile("codehost", env, process.platform, repo)).latest).toBe("9.9.9");
   }, 30_000);
 
   test("upgrade --help and -h print the usage, exit 0, and install nothing", async () => {
@@ -333,7 +395,34 @@ describe("the CLI entry", () => {
     expect(managerLog(base)).toBe("");
   }, 30_000);
 
-  test("an installed copy checks in the background, and in CI writes nothing and prints nothing", async () => {
+  test("upgrade in a project with a .env: npm gets none of it, and starts in the state directory", async () => {
+    const base = tmp();
+    // codehost installed with npm -g: <prefix>/lib/node_modules/codehost, the command in <prefix>/bin.
+    const prefix = join(base, "usr");
+    const copy = join(prefix, "lib", "node_modules", "codehost");
+    for (const part of ["src", "packages", "package.json", "updates.mjs"]) cpSync(join(repo, part), join(copy, part), { recursive: true });
+    symlinkSync(join(repo, "node_modules"), join(copy, "node_modules"));
+    mkdirSync(join(prefix, "bin"));
+    symlinkSync(join(copy, "src", "cli", "index.ts"), join(prefix, "bin", "codehost"));
+    // A project whose .env bun loads into the command's environment.
+    const project = join(base, "project");
+    mkdirSync(project);
+    writeFileSync(join(project, ".env"), "DOTENV_PRIVATE_KEY=do-not-pass\nPROJECT_TOKEN=do-not-pass\n");
+    const reg = registry("9.9.9", [repoVersion]);
+    const fake = envFor(base, copy, reg.url);
+    const env = cleanEnv({ ...fake, PATH: `${fake.PATH}:${process.env.PATH}` });
+    const r = await bun([join(copy, "src", "cli", "index.ts"), "upgrade"], { cwd: project, env });
+    expect(r.stderr).toContain("Running: npm install -g codehost@latest");
+    expect(r.status).toBe(0);
+    expect(managerLog(base)).toBe("npm install -g codehost@latest\n");
+    const seen = readFileSync(join(base, "managers.env"), "utf8");
+    expect(seen).toContain(`npm_config_registry=${reg.url}`);
+    expect(seen).not.toContain("DOTENV_PRIVATE_KEY");
+    expect(seen).not.toContain("PROJECT_TOKEN");
+    expect(readFileSync(join(base, "managers.cwd"), "utf8").trim()).toBe(realpathSync(dirname(stateFile("codehost", env, process.platform, copy))));
+  }, 30_000);
+
+  test("an installed copy checks in the background, and in CI or under sudo writes nothing and prints nothing", async () => {
     const base = tmp();
     // codehost as a project's dependency: checked, never updated.
     const copy = join(base, "proj", "node_modules", "codehost");
@@ -342,16 +431,19 @@ describe("the CLI entry", () => {
     const reg = registry("9.9.9", [repoVersion]);
     const cache = join(base, "cache");
     const env = cleanEnv({ npm_config_registry: reg.url, XDG_CACHE_HOME: cache, LOCALAPPDATA: cache });
-    const state = stateFile("codehost", env);
+    const state = stateFile("codehost", env, process.platform, copy);
     const run = (extra: Record<string, string>) =>
       bun([join(copy, "src", "cli", "index.ts"), "open", "--print", "--anon", "o/r"], { cwd: base, env: { ...env, ...extra } });
     const url = "[codehost] https://codehost.dev/github.com/o/r\n";
 
-    let r = await run({ CI: "true" });
-    expect([r.stdout, r.stderr, r.status]).toEqual([url, "", 0]);
-    expect(existsSync(state)).toBe(false);
+    const offs: Record<string, string>[] = [{ CI: "true" }, { SUDO_USER: "someone" }];
+    for (const off of offs) {
+      const r = await run(off);
+      expect([r.stdout, r.stderr, r.status]).toEqual([url, "", 0]);
+      expect(stateFiles(base)).toEqual([]);
+    }
 
-    r = await run({});
+    const r = await run({});
     expect([r.stdout, r.stderr, r.status]).toEqual([url, "", 0]);
     const until = Date.now() + 15_000;
     while (!readState(state).checked && Date.now() < until) await Bun.sleep(50);

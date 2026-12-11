@@ -115,13 +115,17 @@ fn main() {
     #[cfg(unix)]
     {
         let config = update_config();
-        let upgrading = args.as_ref().and_then(|args| args.first()).is_some_and(|first| first == "upgrade");
-        if let (Some(args), true, true) = (&args, upgrading, native()) {
-            upgrade(&config, &args[1..]);
+        // `upgrade`, spelt as yargs takes it, may be answered here; anything
+        // else after the program goes on below.
+        if let (Some(args), true) = (&args, native()) {
+            if args.first().is_some_and(|first| first == "upgrade") {
+                upgrade(&config, &args[1..]);
+            }
         }
-        // Before anything is answered or handed back. Not for `upgrade`: it
-        // checks for itself, and a background check at level auto would
-        // install beside it.
+        // Before anything is answered or handed back. Not for `upgrade` (as
+        // the JavaScript reads it, `update_check::is_upgrade`): it checks for
+        // itself, and a background check at level auto would install beside it.
+        let upgrading = args.as_ref().is_some_and(|args| update_check::is_upgrade(args));
         let updates = (!upgrading && !updates_off()).then(|| update_check::start(&config));
         if let (Some(args), true) = (&args, native()) {
             answer(args, updates);
