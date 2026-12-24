@@ -1,5 +1,5 @@
 import { daemonName, startDaemon } from "./oxmgr";
-import { selfUpdate, updateSwitches } from "./self-update";
+import { selfUpdate, steeredByDotenv, updateSwitches } from "./self-update";
 import { startFallbackDaemon } from "./fallback-daemon";
 
 export interface ServeDaemonOptions {
@@ -68,6 +68,9 @@ export async function launchServeDaemon(opts: ServeDaemonOptions): Promise<Serve
     console.warn("[codehost] oxmgr unavailable — falling back to a managed daemon.");
   }
 
+  // This process's environment goes to that daemon, with what bun loaded from
+  // the .env files here, and the daemon can no longer tell: no updates there.
+  if (steeredByDotenv()) process.env.CODEHOST_UPDATES = "off";
   console.log(`[codehost] starting daemon "${name}"…`);
   const ok = startFallbackDaemon({ name, argv, cwd: opts.dir });
   if (ok) {

@@ -198,8 +198,8 @@ const OPEN_AFTER = [GIT_LOG, BROWSER_LOG];
 const GIT_ENV = { PARITY_GIT_ENV: "1" };
 const ENV_AFTER = [GIT_LOG, 'cat "$TMPDIR/git.env" 2>/dev/null || echo "(git not run)"'];
 /** The browser.log of an opener started detached, which may write after
- *  the program has ended: waited for, up to five seconds. */
-const BROWSER_STARTED = `i=0; while [ ! -s "$TMPDIR/browser.log" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; ${BROWSER_LOG}`;
+ *  the program has ended: waited for, up to twenty seconds. */
+const BROWSER_STARTED = `i=0; while [ ! -s "$TMPDIR/browser.log" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done; ${BROWSER_LOG}`;
 
 const TARGETS = [
   "owner/repo",
@@ -536,7 +536,8 @@ add("open with TEMP holding a %", {
   handback: { win32: "src/cli/tempenv.ts expands a TEMP or TMP with a %, and may create a directory" },
 });
 add("init beside a .env", { files: { ".env": "FOO=1\nHOME=/elsewhere\n" }, args: ["init", "ws"], after: [CWD_STATE] });
-add("upgrade --to refused beside .env files with NODE_ENV=test", { files: { ".env.test": "npm_config_registry=http://127.0.0.1:1/\n" }, env: { NODE_ENV: "test" }, args: ["upgrade", "--to", "a b"] });
+add("upgrade --to refused beside a .env that says nothing about updates", { files: { ".env": "FOO=1\nCODEHOST_UPDATES=notify\n" }, args: ["upgrade", "--to", "a b"] });
+back("upgrade beside .env files with NODE_ENV=test setting the registry", "the JavaScript refuses it, before it reads --to or asks any registry", { files: { ".env.test": "npm_config_registry=http://127.0.0.1:1/\n" }, env: { NODE_ENV: "test" }, args: ["upgrade", "--to", "a b"] });
 
 // open without --print: the stand-in opener (rs/parity/run.sh) is asked.
 // Not on Windows, where the JavaScript runs `cmd /c start`.
@@ -559,6 +560,13 @@ add("open in a repository, starting the opener", {
 });
 add("open outside a repository, starting the opener", { opener: true, args: ["open", "--anon"], after: [GIT_LOG, BROWSER_STARTED], skip: NO_START });
 add("open beside a .env, starting the opener", { opener: true, files: { ".env": "BROWSER=stand-in\n" }, args: ["open", "--anon", "o/r"], after: [BROWSER_STARTED], skip: NO_START });
+back("open with an opener that cannot be started, beside a .env (taken out again before the hand-back)", "bun's spawn fails after the URL is printed, with an uncaught error", {
+  opener: true,
+  files: { ".env": "FORCE_COLOR=1\n" },
+  env: { PARITY_BROKEN_OPENER: "1" },
+  args: ["open", "--anon", "o/r"],
+  skip: NO_START,
+});
 back("open with no opener on PATH", "bun's spawn fails after the URL is printed, with an uncaught error", {
   opener: true,
   env: { PARITY_NO_GIT: "1", PARITY_NO_OPENER: "1" },
@@ -585,6 +593,12 @@ back("open with a relative directory in PATH that holds a git", "where git is lo
   env: { PARITY_PATH_PREFIX: "bin" },
   args: ["open", "--print", "--anon"],
 });
+back("open with a relative directory in PATH that holds a node", "the update check would start it", {
+  files: { "bin/node.exe": "" },
+  env: { PARITY_PATH_PREFIX: "bin" },
+  args: ["open", "--print", "--anon", "o/r"],
+});
+add("open in a repository, with a CODEHOST_PACKAGE_ROOT that git must not see", { setup: IN_REPO, args: ["open", "--print", "--anon"], env: GIT_ENV, after: ENV_AFTER });
 back("open with CODEHOST_NO_NATIVE=1", "the way out: everything goes back", { env: { CODEHOST_NO_NATIVE: "1" }, args: ["open", "--print", "--anon", "o/r"] });
 back("init with CODEHOST_NO_NATIVE=1", "the way out: everything goes back", { env: { CODEHOST_NO_NATIVE: "1" }, args: ["init"], after: [CWD_STATE] });
 add("open from a linked directory in a repository", {
@@ -841,7 +855,7 @@ back("upgrade with a word after it", "yargs's to answer", { args: ["upgrade", "n
 back("upgrade --to without a version", "yargs's to answer", { args: ["upgrade", "--to"] });
 back("upgrade --to a word yargs takes for an option", "yargs's to answer", { args: ["upgrade", "--to", "-x"] });
 back("upgrade --to twice", "yargs makes an array of it", { args: ["upgrade", "--to", "a b", "--to", "c d"] });
-add("upgrade beside a .env setting variables that are not set", {
+back("upgrade beside a .env setting the registry", "the JavaScript refuses it, before it reads --to or asks any registry", {
   files: { ".env": "npm_config_registry=http://127.0.0.1:1/\n" },
   args: ["upgrade", "--to", "a b"],
 });

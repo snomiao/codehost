@@ -126,6 +126,11 @@ puts every machine you reach through codehost.dev at risk.
   `codehost upgrade --to <version>` installs that version or dist-tag. (`ch`
   works the same; `codehost update` is the VS Code CLI's.)
 
+A `.env` file in the current directory never chooses where updates come from:
+where one sets a registry, a proxy or the like (`npm_config_registry=…`),
+codehost does not check there, and `codehost upgrade` asks you to run it from
+another directory.
+
 `CODEHOST_UPDATES=off|notify|auto` picks how far this goes: `auto` (the
 default) installs, `notify` only tells you, `off` does neither.
 `CODEHOST_NO_SELF_UPDATE=1`, the switch of earlier releases, is

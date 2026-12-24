@@ -127,16 +127,43 @@ fn main() {
 /// and a background check at level auto would install beside it. An
 /// invocation handed back before that gets its check from src/cli/index.ts,
 /// as in the TypeScript.
+///
+/// Nor where a `.env` file has given it a variable that decides where an
+/// update comes from or goes (`dotenv_steers`): the directory a command runs
+/// in may be anybody's, and level auto installs. src/cli/self-update.ts
+/// (`steeredByDotenv`) has the same rule.
 fn answer(config: &update_check::Config, args: &[String]) {
     let Some((command, machine)) = js_fallback::attempt(|| Ok((commands::recognise(args).ok_or(HandBack)?, runtime::startup()?))) else {
         return;
     };
     let upgrading = update_check::is_upgrade(args);
-    let updates = (!upgrading && !updates_off()).then(|| update_check::start(config));
-    match js_fallback::attempt(|| command.run(&machine)) {
-        Some(answer) => finish(answer, updates),
-        None => machine.undo(),
+    let updates = (!upgrading && !updates_off() && !dotenv_steers(&machine)).then(|| update_check::start(config));
+    if let Some(answer) = js_fallback::attempt(|| command.run(&machine)) {
+        // Returns when the first change could not be made.
+        finish(answer, updates);
     }
+    machine.undo();
+}
+
+/// Whether a `.env` file added a variable that the update check or the
+/// package manager would be given (`update_check::passes`) and that means
+/// more to them than whether to check at all: a registry, a proxy, a
+/// certificate, a home or cache directory, where installs go.
+fn dotenv_steers(machine: &runtime::Machine) -> bool {
+    machine.added().iter().any(|name| steers(name))
+}
+
+fn steers(name: &str) -> bool {
+    const NOT: [&str; 12] = [
+        "CI", "CONTINUOUS_INTEGRATION", "GITHUB_ACTIONS", "GITLAB_CI", "BUILDKITE", "TF_BUILD", "JENKINS_URL", "NODE_ENV", "NO_UPDATE_NOTIFIER", "LANG",
+        "USER", "LOGNAME",
+    ];
+    let upper = name.to_ascii_uppercase();
+    update_check::passes(name)
+        && !NOT.contains(&upper.as_str())
+        && !upper.starts_with("LC_")
+        && !upper.ends_with("_UPDATES")
+        && !upper.ends_with("_NO_UPDATE_NOTIFIER")
 }
 
 /// `upgrade [--check] [--to <version>]`, answered by running the package's
@@ -146,13 +173,20 @@ fn answer(config: &update_check::Config, args: &[String]) {
 /// its exit code. Returns, for the invocation to be handed back, for
 /// anything else after `upgrade` (`--help`, what yargs rejects), and on a
 /// machine where the JavaScript would not see what the binary sees
-/// (`runtime::startup`: a bunfig.toml, a `.env` that sets BUN_OPTIONS, …).
+/// (`runtime::startup`: a bunfig.toml, a `.env` that sets BUN_OPTIONS, …),
+/// or where a `.env` would choose the registry (`dotenv_steers`), which the
+/// JavaScript refuses.
 fn upgrade(config: &update_check::Config, args: &[String]) {
     let mine = js_fallback::attempt(|| {
         if !plain_upgrade(args) {
             return Err(HandBack);
         }
-        runtime::startup()
+        let machine = runtime::startup()?;
+        if dotenv_steers(&machine) {
+            machine.undo();
+            return Err(HandBack);
+        }
+        Ok(())
     });
     if mine.is_some() {
         std::process::exit(update_check::upgrade(config, args));
@@ -261,6 +295,7 @@ fn start(program: &std::path::Path, name: &str, arg: &str) -> std::io::Result<()
         fn setsid() -> i32;
     }
     let mut command = Command::new(program);
+    runtime::without_package_root(&mut command);
     command.arg0(name).arg(arg).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
     // SAFETY: setsid is async-signal-safe, and nothing else runs between
     // fork and exec.
@@ -280,7 +315,17 @@ fn start(_program: &std::path::Path, _name: &str, _arg: &str) -> std::io::Result
 
 #[cfg(test)]
 mod tests {
-    use super::plain_upgrade;
+    use super::{plain_upgrade, steers};
+
+    #[test]
+    fn what_a_dotenv_file_may_not_choose_for_an_update() {
+        for name in ["npm_config_registry", "NPM_CONFIG_PREFIX", "BUN_INSTALL", "COREPACK_NPM_REGISTRY", "https_proxy", "NODE_EXTRA_CA_CERTS", "HOME", "XDG_CACHE_HOME", "PNPM_HOME"] {
+            assert!(steers(name), "{name}");
+        }
+        for name in ["CI", "NODE_ENV", "CODEHOST_UPDATES", "NO_UPDATE_NOTIFIER", "CODEHOST_NO_UPDATE_NOTIFIER", "LANG", "LC_ALL", "DATABASE_URL", "GIT_DIR"] {
+            assert!(!steers(name), "{name}");
+        }
+    }
 
     fn plain(args: &[&str]) -> bool {
         plain_upgrade(&args.iter().map(|arg| arg.to_string()).collect::<Vec<_>>())

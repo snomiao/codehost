@@ -22,7 +22,9 @@ on:
       - "packages/ws-provision/src/**"
       - "package.json"
       - ".gitattributes"
+      - "updates.mjs"
       - ".github/workflows/rust-npm-release.yml"
+      - ".github/workflows/release.yaml"
   workflow_dispatch:
     inputs:
       version:
@@ -87,7 +89,8 @@ jobs:
       # JavaScript's: it fetches node-datachannel's addon, which bun's
       # install did not, and without which the binary hands back. `init -f`
       # writes ./smoke-ws/.codehost in the job's directory, the same each
-      # time.
+      # time. release.yaml's verify job runs the same lines on what npm
+      # serves: change both (rs/parity/smoke.mjs compares them).
       smoke-extra: |
         [native] codehost open --print --anon owner/repo => [codehost] https://codehost.dev/github.com/owner/repo
         [native] ch open --print -t Tok/en+1 https://github.com/o/r.git => [codehost] https://codehost.dev/github.com/o/r#t=Tok%2Fen%2B1

@@ -141,6 +141,7 @@ fn git(dir: &str, args: &[&str]) -> Result<String, HandBack> {
     let mut command = Command::new(program);
     #[cfg(unix)]
     command.arg0("git");
+    crate::runtime::without_package_root(&mut command);
     let output = command
         .arg("-C")
         .arg(dir)

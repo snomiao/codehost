@@ -82,7 +82,8 @@ fn package_at(root: &Path) {
 }
 
 /// The binary with nothing of this machine's environment but PATH (the
-/// absolute directories in it, as the binary wants them).
+/// absolute directories in it, as the binary wants them). An empty
+/// `registry` leaves npm_config_registry unset.
 fn codehost(dir: &Path, root: &Path, registry: &str, args: &[&str], extra: &[(&str, &str)]) -> Output {
     let path = std::env::var("PATH").unwrap_or_default();
     let path: Vec<&str> = path.split(':').filter(|d| d.starts_with('/')).collect();
@@ -98,9 +99,11 @@ fn codehost(dir: &Path, root: &Path, registry: &str, args: &[&str], extra: &[(&s
         .env("XDG_CACHE_HOME", dir.join("cache"))
         .env("LOCALAPPDATA", dir.join("cache"))
         .env("CODEHOST_PACKAGE_ROOT", root)
-        .env("npm_config_registry", registry)
         .env("RUSTIFY_HANDBACK_TRACE", "1")
         .current_dir(&cwd);
+    if !registry.is_empty() {
+        command.env("npm_config_registry", registry);
+    }
     for (name, value) in extra {
         command.env(name, value);
     }
@@ -225,6 +228,43 @@ fn a_native_command_starts_the_check_and_nothing_in_ci() {
     let seen = wait_for(state, |text| text.contains("checked="));
     assert!(seen.contains("latest=9.9.9\n"), "{seen}");
     assert!(seen.contains("command=\n"), "a project's copy gets no command, so no notice: {seen}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The directory a command runs in may be anybody's: its `.env`, which the
+/// binary loads as bun does, must not choose the registry an update comes
+/// from. (0.42.0 asked it, and at level auto would have installed from it.)
+#[test]
+fn a_dotenv_file_does_not_choose_the_registry() {
+    let dir = scratch("dotenv");
+    let root = dir.join("proj").join("node_modules").join("codehost");
+    std::fs::create_dir_all(&root).unwrap();
+    package_at(&root);
+    let (theirs, asked) = counting_registry();
+    let cwd = dir.join("cwd");
+    std::fs::create_dir_all(&cwd).unwrap();
+    let url = "[codehost] https://codehost.dev/github.com/o/r\n";
+
+    std::fs::write(cwd.join(".env"), format!("npm_config_registry={theirs}\n")).unwrap();
+    let out = codehost(&dir, &root, "", &["open", "--print", "--anon", "o/r"], &[]);
+    assert_eq!((text(&out.stdout).as_str(), text(&out.stderr).as_str()), (url, ""), "still answered by the binary");
+    assert_eq!(state_files(&dir), Vec::<PathBuf>::new(), "no check was started");
+    // `upgrade` goes to the JavaScript, which refuses (no entry here: it only fails).
+    let out = codehost(&dir, &root, "", &["upgrade", "--check"], &[]);
+    assert!(text(&out.stderr).contains("rustify: handed back to the JavaScript"), "{}", text(&out.stderr));
+    std::thread::sleep(Duration::from_secs(1));
+    assert_eq!(asked.load(Ordering::SeqCst), 0, "the .env's registry was asked");
+
+    // The user's own setting wins over the file's, as in bun, and is used.
+    let (mine, asked_mine) = counting_registry();
+    let out = codehost(&dir, &root, &mine, &["open", "--print", "--anon", "o/r"], &[]);
+    assert_eq!(text(&out.stdout), url);
+    let files = state_files(&dir);
+    let [state] = files.as_slice() else { panic!("one state file: {files:?}") };
+    let seen = wait_for(state, |text| text.contains("checked="));
+    assert!(seen.contains("latest=9.9.9\n"), "{seen}");
+    assert!(asked_mine.load(Ordering::SeqCst) > 0);
+    assert_eq!(asked.load(Ordering::SeqCst), 0, "the .env's registry was asked");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

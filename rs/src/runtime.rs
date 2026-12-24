@@ -110,12 +110,27 @@ impl Machine {
         Path::new(&self.home).join(".codehost").join(name)
     }
 
+    /// The names of the variables the `.env` files added.
+    pub fn added(&self) -> &[String] {
+        &self.added
+    }
+
     /// The environment as this process was given it again, for a hand-back:
     /// the JavaScript's bun then loads the `.env` files itself.
     pub fn undo(&self) {
         for name in &self.added {
             std::env::remove_var(name);
         }
+    }
+}
+
+/// Takes the variable that tells this binary where its package is out of
+/// what `command` is started with, where the npm launcher or a command shim
+/// set it: no program the JavaScript starts sees it (js_fallback.rs takes it
+/// out for the JavaScript in the same way). A value of the user's own stays.
+pub fn without_package_root(command: &mut std::process::Command) {
+    if crate::js_fallback::package_root().is_some_and(|root| crate::js_fallback::names_root(&root)) {
+        command.env_remove(crate::js_fallback::ROOT_ENV);
     }
 }
 
@@ -178,6 +193,17 @@ fn plain_path_entry(dir: &str) -> bool {
     cfg!(windows) || dir.starts_with('/')
 }
 
+/// A relative directory of PATH on Windows that holds a node.exe or a
+/// bun.exe: the update check would start it (update_check.rs takes the first
+/// one on PATH), whoever put it in the current directory. The JavaScript
+/// starts the bun it runs on.
+fn planted_runtime(path: &str) -> bool {
+    path.split(';')
+        .map(|dir| dir.trim_matches('"'))
+        .filter(|dir| !dir.is_empty() && !drive_absolute(dir) && !dir.starts_with(r"\\"))
+        .any(|dir| ["node.exe", "bun.exe"].iter().any(|name| fs::symlink_metadata(Path::new(dir).join(name)).is_ok()))
+}
+
 /// The package's directory with links resolved, as bun loads the entry from
 /// it; on Windows without the `\\?\` that canonicalize puts in front.
 fn real_path(path: &Path) -> Result<PathBuf, HandBack> {
@@ -224,6 +250,9 @@ pub fn startup() -> Result<Machine, HandBack> {
     // current directory, which the two runtimes need not do alike.
     let path = var("PATH").ok_or(HandBack)?;
     if path.split(':').any(|dir| !plain_path_entry(dir)) {
+        return Err(HandBack);
+    }
+    if cfg!(windows) && planted_runtime(&path) {
         return Err(HandBack);
     }
     let cwd = std::env::current_dir().map_err(|_| HandBack)?;

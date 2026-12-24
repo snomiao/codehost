@@ -9,7 +9,8 @@
 # macOS and Windows (its parity-platforms), in bash; on Windows that is Git
 # for Windows' bash.
 #
-#   1. rs/parity.json is what rs/parity.gen.mjs writes;
+#   1. rs/parity.json is what rs/parity.gen.mjs writes, and the smoke lines
+#      of the two workflows are the same (rs/parity/smoke.mjs);
 #   2. every case, TypeScript (`bun src/cli/index.ts`) against the binary,
 #      both behind rs/parity/run.sh;
 #   2b. the same with a pseudo-terminal as standard input, output and error
@@ -56,6 +57,14 @@ cd "$(dirname "$0")/../.." || exit 1
 repo=$(spelt "$PWD")
 
 node rs/parity.gen.mjs --check || exit 1
+node rs/parity/smoke.mjs || exit 1
+
+# The git stand-in for Windows, where only a git.exe is found: run.sh puts it
+# on PATH when it is there.
+if $windows; then
+  mkdir -p rs/target/parity
+  rustc --edition 2021 -o rs/target/parity/git.exe rs/parity/git_stand_in.rs || exit 1
+fi
 
 # One run of the runner, in a temp directory of its own: TMPDIR, and TEMP
 # and TMP, which node reads on Windows.

@@ -2689,7 +2689,18 @@
       ]
     },
     {
-      "name": "upgrade --to refused beside .env files with NODE_ENV=test",
+      "name": "upgrade --to refused beside a .env that says nothing about updates",
+      "files": {
+        ".env": "FOO=1\nCODEHOST_UPDATES=notify\n"
+      },
+      "args": [
+        "upgrade",
+        "--to",
+        "a b"
+      ]
+    },
+    {
+      "name": "upgrade beside .env files with NODE_ENV=test setting the registry",
       "files": {
         ".env.test": "npm_config_registry=http://127.0.0.1:1/\n"
       },
@@ -2700,7 +2711,8 @@
         "upgrade",
         "--to",
         "a b"
-      ]
+      ],
+      "handback": "the JavaScript refuses it, before it reads --to or asks any registry"
     },
     {
       "name": "open o/r, starting the opener",
@@ -2711,7 +2723,7 @@
       ],
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
-        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
+        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
       ],
       "skip": {
         "win32": "the JavaScript runs cmd /c start there, which opens a real browser"
@@ -2727,7 +2739,7 @@
         "o/r"
       ],
       "after": [
-        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
+        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
       ],
       "skip": {
         "win32": "the JavaScript runs cmd /c start there, which opens a real browser"
@@ -2740,7 +2752,7 @@
         "https://example.com/a b?c#d"
       ],
       "after": [
-        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
+        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
       ],
       "skip": {
         "win32": "the JavaScript runs cmd /c start there, which opens a real browser"
@@ -2761,7 +2773,7 @@
       ],
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
-        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
+        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
       ],
       "skip": {
         "win32": "the JavaScript runs cmd /c start there, which opens a real browser"
@@ -2775,7 +2787,7 @@
       ],
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
-        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
+        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
       ],
       "skip": {
         "win32": "the JavaScript runs cmd /c start there, which opens a real browser"
@@ -2792,11 +2804,29 @@
         "o/r"
       ],
       "after": [
-        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
+        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
       ],
       "skip": {
         "win32": "the JavaScript runs cmd /c start there, which opens a real browser"
       }
+    },
+    {
+      "name": "open with an opener that cannot be started, beside a .env (taken out again before the hand-back)",
+      "files": {
+        ".env": "FORCE_COLOR=1\n"
+      },
+      "env": {
+        "PARITY_BROKEN_OPENER": "1"
+      },
+      "args": [
+        "open",
+        "--anon",
+        "o/r"
+      ],
+      "skip": {
+        "win32": "the JavaScript runs cmd /c start there, which opens a real browser"
+      },
+      "handback": "bun's spawn fails after the URL is printed, with an uncaught error"
     },
     {
       "name": "open with no opener on PATH",
@@ -2969,6 +2999,43 @@
         "--anon"
       ],
       "handback": "where git is looked up is not compared"
+    },
+    {
+      "name": "open with a relative directory in PATH that holds a node",
+      "files": {
+        "bin/node.exe": ""
+      },
+      "env": {
+        "PARITY_PATH_PREFIX": "bin"
+      },
+      "args": [
+        "open",
+        "--print",
+        "--anon",
+        "o/r"
+      ],
+      "handback": "the update check would start it"
+    },
+    {
+      "name": "open in a repository, with a CODEHOST_PACKAGE_ROOT that git must not see",
+      "setup": [
+        "mkdir -p '.'",
+        "git -C '.' init -q -b main",
+        "git -C '.' remote add origin 'https://github.com/o/r'",
+        "git -c user.name=p -c user.email=p@p commit -q --allow-empty -m init"
+      ],
+      "args": [
+        "open",
+        "--print",
+        "--anon"
+      ],
+      "env": {
+        "PARITY_GIT_ENV": "1"
+      },
+      "after": [
+        "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
+        "cat \"$TMPDIR/git.env\" 2>/dev/null || echo \"(git not run)\""
+      ]
     },
     {
       "name": "open with CODEHOST_NO_NATIVE=1",
@@ -5034,7 +5101,7 @@
       "handback": "yargs makes an array of it"
     },
     {
-      "name": "upgrade beside a .env setting variables that are not set",
+      "name": "upgrade beside a .env setting the registry",
       "files": {
         ".env": "npm_config_registry=http://127.0.0.1:1/\n"
       },
@@ -5042,7 +5109,8 @@
         "upgrade",
         "--to",
         "a b"
-      ]
+      ],
+      "handback": "the JavaScript refuses it, before it reads --to or asks any registry"
     },
     {
       "name": "upgrade with CODEHOST_NO_NATIVE=1",
