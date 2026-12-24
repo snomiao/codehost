@@ -19,9 +19,9 @@
 // home directory, names, modes and contents.
 //
 // A case says who is expected to answer it:
-//   add(...)   the binary answers, on Linux and macOS; on Windows, where
-//              nothing is ported yet, it hands the case back (the case's
-//              "handback" names win32 alone);
+//   add(...)   the binary answers, on Linux, macOS and Windows (a case
+//              may name the systems where it goes back, as
+//              `handback: { <system>: "<why>" }`);
 //   back(...)  the binary hands it back to the JavaScript everywhere: a
 //              spelling or a command that is yargs's to answer, a state of
 //              the machine the binary does not reproduce.
@@ -33,8 +33,11 @@
 // (rs/parity/tree.mjs).
 //
 // What no case does, and the generator refuses to write:
-//   - run `open` without `--print` (it opens the browser), or with a word
-//     that could make `--print` false;
+//   - run `open` without `--print` (it opens the browser) unless the case
+//     says `opener: true`: then on Linux and macOS only, where
+//     rs/parity/run.sh puts its stand-ins for xdg-open and open first on
+//     PATH, and with nothing put before them; nor with a word that could
+//     make `--print` false;
 //   - run serve, dev or expose with a token the policy accepts, except dev
 //     with a live host daemon registered (it then only writes to
 //     workspaces.json), and serve with no dir in the empty home (it then
@@ -106,7 +109,10 @@ function refuseDanger(c) {
     }
   }
   if (command === "open" && !c.args.some((a) => ["--help", "-h", "help"].includes(a))) {
-    if (!rest.includes("--print")) throw new Error(`${c.name}: open without --print opens the browser`);
+    if (!rest.includes("--print")) {
+      const stands_in = c.opener && c.skip?.win32 && !c.env?.PARITY_PATH_PREFIX && !(c.setup || []).some((line) => /PATH/.test(line));
+      if (!stands_in) throw new Error(`${c.name}: open without --print opens the browser`);
+    }
     if (rest.some((a) => a === "false" || a.startsWith("--print=") || a.startsWith("--no-") || a === "--noPrint")) {
       throw new Error(`${c.name}: --print could be false`);
     }
@@ -143,8 +149,6 @@ function servesNoRoot(c) {
 
 // ── cases ────────────────────────────────────────────────────────────────────
 
-/** Why a case the binary answers on Linux and macOS goes back on Windows. */
-const WINDOWS = "nothing is native on Windows yet: the ported commands are not compiled there";
 /** Why a case whose setup makes a link is not run on Windows. */
 const NO_LINKS = "Git Bash's ln -s copies the target, and fails for one that is missing: there is no link to compare";
 
@@ -153,8 +157,7 @@ const cases = [];
 function add(name, spec) {
   const c = { name, ...spec };
   refuseDanger(c);
-  const { liveDaemon, noRoot, ...kept } = c;
-  kept.handback ??= { win32: WINDOWS };
+  const { liveDaemon, noRoot, opener, windows, ...kept } = c;
   if ((kept.setup || []).some((line) => /\bln -s\b/.test(line))) kept.skip = { win32: NO_LINKS, ...kept.skip };
   for (const marks of [kept.handback, kept.skip]) {
     if (marks && typeof marks === "object" && Object.keys(marks).some((system) => !SYSTEMS.includes(system))) {
@@ -162,10 +165,16 @@ function add(name, spec) {
     }
   }
   if (kept.skip && Object.keys(kept.skip).length === 0) delete kept.skip;
+  if (kept.handback && typeof kept.handback === "object" && Object.keys(kept.handback).length === 0) delete kept.handback;
   cases.push(kept);
 }
 function back(name, why, spec) {
   add(name, { ...spec, handback: why });
+}
+/** Handed back on Linux and macOS, answered on Windows, where what it
+ *  hands back for does not arise (`on Windows` says why). */
+function backOnPosix(name, why, onWindows, spec) {
+  add(name, { ...spec, handback: { linux: why, darwin: why }, windows: onWindows });
 }
 
 /** A git repository in <CWD>/<dir> (or <CWD>), made with the runner's git. */
@@ -184,6 +193,13 @@ const codehostFile = (name, content) => `mkdir -p <HOME>/.codehost && printf '%s
 // ── open: targets ────────────────────────────────────────────────────────────
 
 const OPEN_AFTER = [GIT_LOG, BROWSER_LOG];
+/** The environment git was given, for each command (rs/parity/run.sh,
+ *  PARITY_GIT_ENV=1): what the .env files gave it. */
+const GIT_ENV = { PARITY_GIT_ENV: "1" };
+const ENV_AFTER = [GIT_LOG, 'cat "$TMPDIR/git.env" 2>/dev/null || echo "(git not run)"'];
+/** The browser.log of an opener started detached, which may write after
+ *  the program has ended: waited for, up to five seconds. */
+const BROWSER_STARTED = `i=0; while [ ! -s "$TMPDIR/browser.log" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; ${BROWSER_LOG}`;
 
 const TARGETS = [
   "owner/repo",
@@ -409,7 +425,7 @@ back("open below a package.json that does not parse", "bun reads the files above
   env: { PARITY_CD: "sub" },
   args: ["open", "--print", "--anon", "o/r"],
 });
-back("open beside a .env setting variables that are not set", "bun loads them, and git inherits them", {
+add("open beside a .env setting variables that are not set", {
   files: { ".env": "FOO=1\nGITHUB_TOKEN=not-a-real-one\n" },
   args: ["open", "--print", "--anon", "o/r"],
 });
@@ -419,16 +435,139 @@ add("open beside a .env setting HOME and PATH (set ones win)", {
   args: ["open", "--print", "o/r"],
   after: OPEN_AFTER,
 });
-back("open beside a .env setting GIT_DIR", "bun loads it into the environment git reads", {
+add("open beside a .env setting GIT_DIR", {
   files: { ".env": "GIT_DIR=<CWD>/other/.git\n" },
   setup: [...repo("other", { origin: "https://github.com/other/one" }), ...repo(".", { origin: "https://github.com/o/r" })],
   args: ["open", "--print", "--anon"],
+  after: ENV_AFTER,
+  env: GIT_ENV,
 });
-back("open beside a .env.local setting XDG_CONFIG_HOME", "bun loads it into the environment git reads", { files: { ".env.local": "XDG_CONFIG_HOME=/x\n" }, args: ["open", "--print", "--anon", "o/r"] });
-back("open beside a .env.production mentioning NODE", "not compared", { files: { ".env.production": "NODE_ENV=production\n" }, args: ["open", "--print", "--anon", "o/r"] });
+add("open beside a .env.local setting XDG_CONFIG_HOME", { files: { ".env.local": "XDG_CONFIG_HOME=/x\n" }, args: ["open", "--print", "--anon", "o/r"] });
+add("open beside a .env.production mentioning NODE", { files: { ".env.production": "NODE_ENV=production\n" }, args: ["open", "--print", "--anon", "o/r"] });
+// The .env files as bun loads them (rs/src/dotenv.rs): which files, in which
+// order, what each line means, and what reaches git.
+const DEV_FILES = {
+  ".env.development.local": "A=dev-local\n",
+  ".env.local": "A=local\nB=local\n",
+  ".env.development": "A=dev\nB=dev\nC=dev\n",
+  ".env.production": "A=prod\nP=prod\n",
+  ".env.test": "A=test\nT=test\n",
+  ".env": "A=env\nD=$A-$B-${C:-none}\nE=${P:-no-prod}\n",
+};
+const IN_REPO = [...repo(".", { origin: "https://github.com/o/r" }), "git -c user.name=p -c user.email=p@p commit -q --allow-empty -m init"];
+add("open in a repository beside every .env file, NODE_ENV unset", { files: DEV_FILES, setup: IN_REPO, args: ["open", "--print", "--anon"], env: GIT_ENV, after: ENV_AFTER });
+for (const mode of ["production", "test", "", "staging"]) {
+  add(`open in a repository beside every .env file, NODE_ENV=${JSON.stringify(mode)}`, {
+    files: DEV_FILES,
+    setup: IN_REPO,
+    args: ["open", "--print", "--anon"],
+    env: { ...GIT_ENV, NODE_ENV: mode },
+    after: ENV_AFTER,
+  });
+}
+back("open beside every .env file, BUN_ENV=production", "a variable for the runtime", { files: DEV_FILES, args: ["open", "--print", "--anon", "o/r"], env: { BUN_ENV: "production" } });
+add("open in a repository beside a .env setting NODE_ENV, which does not choose the files", {
+  files: { ".env": "NODE_ENV=production\n", ".env.production": "PROD=1\n", ".env.development": "DEV=1\n" },
+  setup: IN_REPO,
+  args: ["open", "--print", "--anon"],
+  env: GIT_ENV,
+  after: ENV_AFTER,
+});
+add("open in a repository beside a .env with quotes, line ends, expansion and a BOM", {
+  files: {
+    ".env": '\ufeffexport Q1="a b"\r\nQ2=\'x $HOME\'\r\nQ3=`t`\nML="1\\n2\n3"\nEX=$Q1/${Q2}/${NOPE:-$Q3}\nESC=\\$Q1\nHASH=a#b\nCOLON: c\nexport\nNEXT=1\nUNTERM="u\nSET_HERE=${CODEHOST_PARITY_SET}\n',
+  },
+  setup: IN_REPO,
+  args: ["open", "--print", "--anon"],
+  env: { ...GIT_ENV, CODEHOST_PARITY_SET: "from the environment" },
+  after: ENV_AFTER,
+});
+add("open in a repository whose origin a .env rewrites with GIT_CONFIG_*", {
+  files: { ".env": "GIT_CONFIG_COUNT=1\nGIT_CONFIG_KEY_0=url.https://github.com/.insteadOf\nGIT_CONFIG_VALUE_0=gh:\n" },
+  setup: [...repo(".", { origin: "gh:o/r" }), "git -c user.name=p -c user.email=p@p commit -q --allow-empty -m init"],
+  args: ["open", "--print", "--anon"],
+  env: GIT_ENV,
+  after: ENV_AFTER,
+});
+add("open in a repository beside .ENV and .Env.Local (loaded where names ignore case)", {
+  files: { ".ENV": "UPPER=1\n", ".Env.Local": "MIXED=1\n" },
+  setup: IN_REPO,
+  args: ["open", "--print", "--anon"],
+  env: GIT_ENV,
+  after: ENV_AFTER,
+});
+add("open outside a repository beside a .env setting FORCE_COLOR (bun has chosen its colours already)", {
+  files: { ".env": "FORCE_COLOR=1\n" },
+  args: ["open", "--print", "--anon"],
+  after: OPEN_AFTER,
+});
+add("open beside a .env setting CODEHOST_NO_NATIVE (read before the files)", { files: { ".env": "CODEHOST_NO_NATIVE=1\n" }, args: ["open", "--print", "--anon", "o/r"] });
+add("open beside a .env setting the update switches", {
+  files: { ".env": "CODEHOST_UPDATES=auto\nCODEHOST_NO_SELF_UPDATE=0\nCI=\nNO_UPDATE_NOTIFIER=\n" },
+  args: ["open", "--print", "--anon", "o/r"],
+});
+for (const [name, line] of [
+  ["BUN_OPTIONS", "BUN_OPTIONS=--smol\n"],
+  ["NODE_OPTIONS", "NODE_OPTIONS=--no-warnings\n"],
+  ["NODE_TLS_REJECT_UNAUTHORIZED", "NODE_TLS_REJECT_UNAUTHORIZED=0\n"],
+  ["MIMALLOC_VERBOSE", "MIMALLOC_VERBOSE=1\n"],
+]) {
+  back(`open beside a .env setting ${name}`, "bun's runtime, or the binary, reads it once the files are loaded", { files: { ".env": line }, args: ["open", "--print", "--anon", "o/r"] });
+}
+// The launcher sets it before the binary starts, so a .env cannot add it.
+add("open beside a .env setting CODEHOST_PACKAGE_ROOT", { files: { ".env": "CODEHOST_PACKAGE_ROOT=/nowhere\n" }, args: ["open", "--print", "--anon", "o/r"] });
+back("open beside a .env with a value that is not UTF-8", "process.env holds text: the bytes reach git changed", {
+  setup: ["printf 'RAW=a\\377b\\n' > .env"],
+  args: ["open", "--print", "--anon", "o/r"],
+});
+back("open beside a .env with a NUL in a value", "a NUL cannot be passed on to a program", {
+  setup: ["printf 'RAW=\"a\\000b\"\\n' > .env"],
+  args: ["open", "--print", "--anon", "o/r"],
+});
+add("open beside a .env setting TEMP with a %", {
+  files: { ".env": "TEMP=%SystemRoot%\\Temp\nTMP=%SystemRoot%\\Temp\n" },
+  env: { TEMP: null, TMP: null },
+  args: ["open", "--print", "--anon", "o/r"],
+  handback: { win32: "src/cli/tempenv.ts expands a TEMP or TMP with a %, and may create a directory" },
+});
+add("open with TEMP holding a %", {
+  env: { TEMP: "%SystemRoot%\\Temp" },
+  args: ["open", "--print", "--anon", "o/r"],
+  handback: { win32: "src/cli/tempenv.ts expands a TEMP or TMP with a %, and may create a directory" },
+});
+add("init beside a .env", { files: { ".env": "FOO=1\nHOME=/elsewhere\n" }, args: ["init", "ws"], after: [CWD_STATE] });
+add("upgrade --to refused beside .env files with NODE_ENV=test", { files: { ".env.test": "npm_config_registry=http://127.0.0.1:1/\n" }, env: { NODE_ENV: "test" }, args: ["upgrade", "--to", "a b"] });
+
+// open without --print: the stand-in opener (rs/parity/run.sh) is asked.
+// Not on Windows, where the JavaScript runs `cmd /c start`.
+const NO_START = { win32: "the JavaScript runs cmd /c start there, which opens a real browser" };
+add("open o/r, starting the opener", { opener: true, args: ["open", "--anon", "o/r"], after: [GIT_LOG, BROWSER_STARTED], skip: NO_START });
+add("open o/r with the saved token, starting the opener", {
+  opener: true,
+  setup: [codehostFile("config.json", '{"token": "Saved-Token-1"}')],
+  args: ["open", "o/r"],
+  after: [BROWSER_STARTED],
+  skip: NO_START,
+});
+add("open a full URL, starting the opener", { opener: true, args: ["open", "https://example.com/a b?c#d"], after: [BROWSER_STARTED], skip: NO_START });
+add("open in a repository, starting the opener", {
+  opener: true,
+  setup: IN_REPO,
+  args: ["open", "-t", "Tok/en+ü&#?"],
+  after: [GIT_LOG, BROWSER_STARTED],
+  skip: NO_START,
+});
+add("open outside a repository, starting the opener", { opener: true, args: ["open", "--anon"], after: [GIT_LOG, BROWSER_STARTED], skip: NO_START });
+add("open beside a .env, starting the opener", { opener: true, files: { ".env": "BROWSER=stand-in\n" }, args: ["open", "--anon", "o/r"], after: [BROWSER_STARTED], skip: NO_START });
+back("open with no opener on PATH", "bun's spawn fails after the URL is printed, with an uncaught error", {
+  opener: true,
+  env: { PARITY_NO_GIT: "1", PARITY_NO_OPENER: "1" },
+  args: ["open", "--anon", "o/r"],
+  skip: NO_START,
+});
 back("open beside a bunfig.toml", "bun reads it before the program", { files: { "bunfig.toml": "[install]\nexact = true\n" }, args: ["open", "--print", "--anon", "o/r"] });
 back("open with a ~/.bunfig.toml", "bun reads it before the program", { setup: ["printf '[install]\\nexact = true\\n' > <HOME>/.bunfig.toml"], args: ["open", "--print", "--anon", "o/r"] });
-back("open with NODE_ENV set", "a variable for the runtime", { env: { NODE_ENV: "production" }, args: ["open", "--print", "--anon", "o/r"] });
+add("open with NODE_ENV set", { env: { NODE_ENV: "production" }, args: ["open", "--print", "--anon", "o/r"] });
 back("open with a BUN_ variable set", "a variable for the runtime", { env: { BUN_CONFIG_NO_CLEAR_TERMINAL_ON_RELOAD: "1" }, args: ["open", "--print", "--anon", "o/r"] });
 add("open with BUN_INSTALL set", { env: { BUN_INSTALL: "/opt/bun" }, args: ["open", "--print", "--anon", "o/r"] });
 back("open with FORCE_COLOR and a line on stderr", "console.error is coloured", { env: { FORCE_COLOR: "1" }, args: ["open", "--print", "--anon"] });
@@ -440,7 +579,12 @@ back("open with FORCE_COLOR in a repository", "the binary declines before asking
   after: OPEN_AFTER,
 });
 add("open with NO_COLOR and a line on stderr", { env: { NO_COLOR: "1" }, args: ["open", "--print", "--anon"], after: OPEN_AFTER });
-back("open with a relative directory in PATH", "where git is looked up is not compared", { env: { PARITY_PATH_PREFIX: "bin" }, args: ["open", "--print", "--anon", "o/r"] });
+backOnPosix("open with a relative directory in PATH", "where git is looked up is not compared", "bin holds no git.exe, git.cmd, git.bat or git.com", { env: { PARITY_PATH_PREFIX: "bin" }, args: ["open", "--print", "--anon", "o/r"] });
+back("open with a relative directory in PATH that holds a git", "where git is looked up is not compared", {
+  files: { "bin/git": "#!/bin/sh\nexit 1\n", "bin/git.exe": "", "bin/git.cmd": "@exit 1\r\n" },
+  env: { PARITY_PATH_PREFIX: "bin" },
+  args: ["open", "--print", "--anon"],
+});
 back("open with CODEHOST_NO_NATIVE=1", "the way out: everything goes back", { env: { CODEHOST_NO_NATIVE: "1" }, args: ["open", "--print", "--anon", "o/r"] });
 back("init with CODEHOST_NO_NATIVE=1", "the way out: everything goes back", { env: { CODEHOST_NO_NATIVE: "1" }, args: ["init"], after: [CWD_STATE] });
 add("open from a linked directory in a repository", {
@@ -697,7 +841,7 @@ back("upgrade with a word after it", "yargs's to answer", { args: ["upgrade", "n
 back("upgrade --to without a version", "yargs's to answer", { args: ["upgrade", "--to"] });
 back("upgrade --to a word yargs takes for an option", "yargs's to answer", { args: ["upgrade", "--to", "-x"] });
 back("upgrade --to twice", "yargs makes an array of it", { args: ["upgrade", "--to", "a b", "--to", "c d"] });
-back("upgrade beside a .env setting variables that are not set", "bun loads them for the JavaScript", {
+add("upgrade beside a .env setting variables that are not set", {
   files: { ".env": "npm_config_registry=http://127.0.0.1:1/\n" },
   args: ["upgrade", "--to", "a b"],
 });
@@ -738,7 +882,9 @@ const vDev = (name, why, args, setup, extra = {}) =>
 const vInit = (name, why, args, extra = {}) => verify(`init ${name}`, why, { args: ["init", ...args], after: [CWD_STATE], ...extra });
 const vServe = (name, why, token, extra = {}) => verify(name, why, { args: ["serve", ...SIGNAL, "-t", token], ...extra });
 const WARNS = "bun warns about this project file";
-const ENV_LOADED = "bun loads a variable from .env that is not set, and git inherits it";
+// The binary now loads the .env files as bun does (rs/src/dotenv.rs):
+// these cases, handed back by the first port, are answered.
+const ENV_LOADED = null;
 
 // A. Project files bun reads before the program and warns about.
 const PATHS_TWO_STARS_KEY = '{"compilerOptions": {"paths": {"a*b*": ["./x"]}}}';
@@ -792,7 +938,10 @@ vOpen("open in a repository beside a .env setting LANG and LC_ALL", ENV_LOADED, 
   files: { ".env": "LANG=de_DE.UTF-8\nLC_ALL=de_DE.UTF-8\nLANGUAGE=de\n" },
   setup: [...vRepo("https://github.com/o/r"), vCommit()],
 });
-vOpen("open beside a .env.local that is a directory", "a .env that cannot be read goes back", ["--print", "--anon", "o/r"], { setup: ["mkdir .env.local"] });
+vOpen("open beside a .env.local that is a directory", null, ["--print", "--anon", "o/r"], {
+  setup: ["mkdir .env.local"],
+  handback: { win32: "how bun opens a directory there was not compared" },
+});
 
 // C. Very large values. bun's spawnSync stops at 1 MiB of a child's output.
 vOpen("open in a repository whose origin URL is 9 MB", "git prints more than bun's spawnSync reads (1 MiB)", ["--print", "--anon"], {
@@ -836,7 +985,7 @@ vServe("serve with a bad token and CLICOLOR_FORCE", null, "short", { env: { CLIC
 vServe("serve with a bad token and FORCE_COLOR=0", "FORCE_COLOR is set", "short", { env: { FORCE_COLOR: "0" } });
 vServe("serve with a bad token and TERM=dumb", null, "short", { env: { TERM: "dumb" } });
 vServe("serve with a bad token and JSC_dumpOptions", null, "short", { env: { JSC_dumpOptions: "1" } });
-vServe("serve with a bad token and an empty PATH entry", "an empty PATH entry", "short", { env: { PARITY_PATH_PREFIX: "/usr/bin:" } });
+vServe("serve with a bad token and an empty PATH entry", { linux: "an empty PATH entry", darwin: "an empty PATH entry" }, "short", { env: { PARITY_PATH_PREFIX: "/usr/bin:" } });
 
 // E. Spellings of the command line.
 const YARGS = "yargs's to answer";
@@ -868,7 +1017,7 @@ vOpen("with a directory named git first on PATH", null, ["--print", "--anon"], {
   setup: [...vRepo("https://github.com/o/r"), "mkdir -p pp/git"],
   env: { PARITY_PATH_PREFIX: "<CWD>/pp" },
 });
-vOpen("with a git script without #! first on PATH", "a git that cannot be started", ["--print", "--anon"], {
+vOpen("with a git script without #! first on PATH", { linux: "a git that cannot be started", darwin: "a git that cannot be started" }, ["--print", "--anon"], {
   files: { "pp/git": 'case "$*" in *is-inside*) echo true;; *get-url*) echo https://github.com/o/r;; *) echo main;; esac\n' },
   setup: ["chmod +x pp/git"],
   env: { PARITY_PATH_PREFIX: "<CWD>/pp" },
@@ -900,8 +1049,8 @@ vInit("a linked directory", null, ["link"], { setup: ["mkdir real && ln -s real 
 vInit("below a linked directory", null, ["link/sub"], { setup: ["mkdir real && ln -s real link"] });
 vInit("-f with only setup.ps1 there", null, ["-f"], { files: { ".codehost/setup.ps1": "mine\n" } });
 vInit("-f with setup.sh mode 700", null, ["-f"], { files: { ".codehost/setup.sh": "mine\n" }, setup: ["chmod 700 .codehost/setup.sh"] });
-vInit('" ws "', null, [" ws "]);
-vInit('"ws\\nx"', null, ["ws\nx"]);
+vInit('" ws "', null, [" ws "], { handback: { win32: "Windows drops the blanks at the end of a name, which path.resolve keeps" } });
+vInit('"ws\\nx"', null, ["ws\nx"], { handback: { win32: "a Windows file name cannot hold a line end" } });
 vInit("into an empty .codehost", null, ["ws"], { setup: ["mkdir -p ws/.codehost"] });
 vInit("a path through ..", null, ["a/../b/./c"]);
 vInit("with setup.sh a FIFO", null, [], { setup: ["mkdir .codehost && mkfifo .codehost/setup.sh"] });
@@ -959,7 +1108,8 @@ add("repair: open beside a tsconfig.json with member jsxFactory and jsxFragmentF
   args: ["open", "--print", "--anon", "o/r"],
 });
 
-// .env: native only when every key it could define is set already.
+// .env: the first repair answered only where every key was set already;
+// the binary now loads the files as bun does.
 add("repair: open in a repository beside a .env whose keys are all set already", {
   files: { ".env": "# set by the case\nCODEHOST_PARITY_SET=from the file\nexport HOME=/elsewhere\n\n" },
   env: { CODEHOST_PARITY_SET: "from the environment" },
@@ -968,33 +1118,32 @@ add("repair: open in a repository beside a .env whose keys are all set already",
   after: OPEN_AFTER,
 });
 add("repair: open beside a .env of comments and blank lines", { files: { ".env": "# nothing here\n\n   \n# see the README\n" }, args: ["open", "--print", "--anon", "o/r"] });
-// A key inside a comment is taken as well: a name too many only hands back.
-back("repair: open beside a .env with a key only in a comment", "the binary takes every name bun could take, comments included", {
+add("repair: open beside a .env with a key only in a comment", {
   files: { ".env": "# CODEHOST_PARITY_NEW=1\n" },
   args: ["open", "--print", "--anon", "o/r"],
 });
-back("repair: open beside a .env setting a variable that is set but empty", ENV_LOADED, {
+add("repair: open beside a .env setting a variable that is set but empty", {
   files: { ".env": "CODEHOST_PARITY_EMPTY=x\n" },
   env: { CODEHOST_PARITY_EMPTY: "" },
   args: ["open", "--print", "--anon", "o/r"],
 });
-back("repair: open in a repository beside a .env setting a variable git does not read", ENV_LOADED, {
+add("repair: open in a repository beside a .env setting a variable git does not read", {
   files: { ".env": "CODEHOST_PARITY_NEW=1\n" },
   setup: [...vRepo("https://github.com/o/r"), vCommit()],
   args: ["open", "--print", "--anon"],
   after: OPEN_AFTER,
 });
-back("repair: open beside a .env with a key after a quoted value", ENV_LOADED, { files: { ".env": 'HOME="/x" CODEHOST_PARITY_NEW=1\n' }, args: ["open", "--print", "--anon", "o/r"] });
-back("repair: open beside a .env with a key written KEY: value", ENV_LOADED, { files: { ".env": "CODEHOST_PARITY_NEW: 1\n" }, args: ["open", "--print", "--anon", "o/r"] });
+add("repair: open beside a .env with a key after a quoted value", { files: { ".env": 'HOME="/x" CODEHOST_PARITY_NEW=1\n' }, args: ["open", "--print", "--anon", "o/r"] });
+add("repair: open beside a .env with a key written KEY: value", { files: { ".env": "CODEHOST_PARITY_NEW: 1\n" }, args: ["open", "--print", "--anon", "o/r"] });
 // bun skips line ends between a key and its `=` as it skips blanks: the
 // first repair missed these, and the TypeScript's git then could not start.
-back("repair: open in a repository beside a .env setting LD_LIBRARY_PATH with a CR before =", ENV_LOADED, {
+add("repair: open in a repository beside a .env setting LD_LIBRARY_PATH with a CR before =", {
   files: { ".env": "LD_LIBRARY_PATH\r=<CWD>/libs\n", "libs/libc.so.6": "not an ELF file\n" },
   setup: [...vRepo("https://github.com/o/r"), vCommit()],
   args: ["open", "--print", "--anon"],
   after: OPEN_AFTER,
 });
-back("repair: open beside a .env with a key on one line and its = on the next", ENV_LOADED, {
+add("repair: open beside a .env with a key on one line and its = on the next", {
   files: { ".env": "CODEHOST_PARITY_NEW\n=1\n" },
   args: ["open", "--print", "--anon", "o/r"],
 });
@@ -1014,7 +1163,7 @@ add("repair: open in a repository whose origin URL makes git print exactly 1 MiB
   args: ["open", "--print", "--anon"],
   after: OPEN_AFTER,
 });
-back("repair: open with a git that writes 9 MB to stderr", "git prints more than bun's spawnSync reads (1 MiB)", {
+back("repair: open with a git that writes 9 MB to stderr", { linux: "git prints more than bun's spawnSync reads (1 MiB)", darwin: "git prints more than bun's spawnSync reads (1 MiB)" }, {
   files: {
     "pp/git": '#!/bin/sh\nPATH=${PATH#*:}; export PATH\nout=$(git "$@"); status=$?\nhead -c 9000000 /dev/zero | tr \'\\0\' x >&2\nprintf \'%s\\n\' "$out"\nexit $status\n',
   },
@@ -1051,7 +1200,7 @@ add("repair: open with a git first on PATH that may not be executed", {
 // the file the system names: no token, or another one).
 const HOME_DOTDOT = "a HOME with a `..` component, which path.join resolves by the text";
 const homeConfig = (dir, token) => `mkdir -p ${dir}/.codehost && printf '{"token": "${token}"}' > ${dir}/.codehost/config.json`;
-back("repair: open with HOME through a missing directory and ..", HOME_DOTDOT, {
+back("repair: open with HOME through a missing directory and ..", { linux: HOME_DOTDOT, darwin: HOME_DOTDOT }, {
   env: { HOME: "<CWD>/nope/../h" },
   setup: [homeConfig("h", "Saved-1")],
   args: ["open", "--print", "o/r"],
@@ -1079,6 +1228,7 @@ back("repair: dev registers with HOME through a missing directory and ..", HOME_
 });
 add("repair: dev registers with a relative HOME", {
   liveDaemon: true,
+  handback: { win32: "the home directory is USERPROFILE there, which holds no daemon.json" },
   env: { HOME: "h" },
   setup: [homeDaemon("h"), "mkdir ws"],
   args: ["dev", "ws", ...SIGNAL, "-t", DEV_TOKEN],
@@ -1091,7 +1241,7 @@ add("repair: dev registers with a relative HOME", {
 // (the first repair answered with the git config that the TypeScript's git
 // could not find). rs/parity/run.sh sets the variable (PARITY_PRINTF_ENV).
 const NOT_TEXT = "a variable that is not UTF-8, which bun hands to git changed";
-back("repair: open in a repository with XDG_CONFIG_HOME not UTF-8, whose git config rewrites the origin", NOT_TEXT, {
+back("repair: open in a repository with XDG_CONFIG_HOME not UTF-8, whose git config rewrites the origin", { linux: NOT_TEXT, darwin: NOT_TEXT }, {
   env: { PARITY_PRINTF_ENV: "XDG_CONFIG_HOME=<CWD>/cfg\\377" },
   setup: [
     `mkdir -p "$(printf 'cfg\\377/git')" && printf '[url "https://github.com/"]\\n\\tinsteadOf = gh:\\n' > "$(printf 'cfg\\377/git/config')"`,
@@ -1109,7 +1259,7 @@ add("repair: open in a repository with XDG_CONFIG_HOME whose git config rewrites
   args: ["open", "--print", "--anon"],
   after: OPEN_AFTER,
 });
-back("repair: open with a variable git does not read, not UTF-8", NOT_TEXT, {
+back("repair: open with a variable git does not read, not UTF-8", { linux: NOT_TEXT, darwin: NOT_TEXT }, {
   env: { PARITY_PRINTF_ENV: "CODEHOST_PARITY_RAW=a\\377b" },
   args: ["open", "--print", "--anon", "o/r"],
 });

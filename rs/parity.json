@@ -15,10 +15,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"owner/repo/tree/main\"",
@@ -31,10 +28,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"owner/repo/tree/feat/x/y\"",
@@ -47,10 +41,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"/owner/repo\"",
@@ -63,10 +54,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"//gh/owner/repo\"",
@@ -79,10 +67,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"gh/o/r\"",
@@ -95,10 +80,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"gh/o\"",
@@ -111,10 +93,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"git/gitlab.com/g/p/tree/dev\"",
@@ -127,10 +106,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"host/Mac/Users/x\"",
@@ -143,10 +119,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"dev/C:/ws\"",
@@ -159,10 +132,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"sno@Mac\"",
@@ -175,10 +145,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"sno@Mac/github.com/o/r/tree/main\"",
@@ -191,10 +158,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"@Mac/x\"",
@@ -207,10 +171,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"x@\"",
@@ -223,10 +184,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"a@b@c/d\"",
@@ -239,10 +197,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"a@/b\"",
@@ -255,10 +210,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"git@github.com:Foo/Bar.git\"",
@@ -271,10 +223,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"github.com:o/r\"",
@@ -287,10 +236,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"gitlab.com/group/proj.git\"",
@@ -303,10 +249,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"gitlab.com/group/proj.GIT\"",
@@ -319,10 +262,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"GitHub.COM/O/R/\"",
@@ -335,10 +275,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"x.y/a/b.git.git\"",
@@ -351,10 +288,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"x.y/a/.git\"",
@@ -367,10 +301,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"x.y/a/b/tree\"",
@@ -383,10 +314,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"x.y/a/b/c\"",
@@ -399,10 +327,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"https://github.com/snomiao/codehost\"",
@@ -415,10 +340,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"HTTPS://GitHub.COM/a/b.git/tree/feat/x?y#z\"",
@@ -431,10 +353,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"https://github.com/a/b/tree/x?y=1\"",
@@ -447,10 +366,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"http://gitlab.com/g/p.git#frag\"",
@@ -463,10 +379,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"https://user:pw@github.com/a/b\"",
@@ -479,10 +392,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"ssh://git@git.company.com:2222/team/svc.git\"",
@@ -495,10 +405,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"git+ssh://git@github.com/o/r.git\"",
@@ -511,10 +418,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"https://github.com:443/a/b\"",
@@ -527,10 +431,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"https://localhost:8080/a/b\"",
@@ -543,10 +444,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"https://example.com/\"",
@@ -559,10 +457,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"https://example.com/a\"",
@@ -575,10 +470,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"http://127.0.0.1:5173/x?y#z\"",
@@ -591,10 +483,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"HTTP://EXAMPLE.COM\"",
@@ -607,10 +496,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"ftp://example.com/a/b\"",
@@ -623,10 +509,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"a/b/c\"",
@@ -639,10 +522,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"a/b/tree\"",
@@ -655,10 +535,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"a/b/tree/\"",
@@ -671,10 +548,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"C:\\\\ws\"",
@@ -687,10 +561,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"some folder/with space\"",
@@ -703,10 +574,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"ü/😀\"",
@@ -719,10 +587,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"null\"",
@@ -735,10 +600,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"0x1F\"",
@@ -751,10 +613,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"1e3\"",
@@ -767,10 +626,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"  owner/repo  \"",
@@ -783,10 +639,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"\\towner/repo\\n\"",
@@ -799,10 +652,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"owner/repo/tree/a\\nb\"",
@@ -815,10 +665,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"owner /repo\"",
@@ -831,10 +678,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \" owner/repo﻿\"",
@@ -847,10 +691,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"owner/repo\"",
@@ -863,10 +704,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"a%2Fb/c\"",
@@ -879,10 +717,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"o/r#frag\"",
@@ -895,10 +730,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"o/r?x=1\"",
@@ -911,10 +743,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \".\"",
@@ -927,10 +756,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"..\"",
@@ -943,10 +769,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"~\"",
@@ -959,10 +782,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"/\"",
@@ -975,10 +795,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"///\"",
@@ -991,10 +808,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"owner/repo\" with a token",
@@ -1008,10 +822,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"https://example.com/a\" with a token",
@@ -1025,10 +836,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"git@github.com:Foo/Bar.git\" with a token",
@@ -1042,10 +850,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open target \"a/b/c\" with a token",
@@ -1059,10 +864,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open blank target \"\" uses the current directory",
@@ -1075,10 +877,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open blank target \"   \" uses the current directory",
@@ -1091,10 +890,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"--print owner/repo\"",
@@ -1106,10 +902,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"owner/repo --print\"",
@@ -1121,10 +914,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"-t tok --print owner/repo\"",
@@ -1138,10 +928,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"--token tok --print owner/repo\"",
@@ -1155,10 +942,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"--token=tok --print owner/repo\"",
@@ -1171,10 +955,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"--token=a=b --print owner/repo\"",
@@ -1187,10 +968,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"--token= --print owner/repo\"",
@@ -1203,10 +981,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"-t  --print owner/repo\"",
@@ -1220,10 +995,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"-t     --print owner/repo\"",
@@ -1237,10 +1009,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"-t  a b  --print owner/repo\"",
@@ -1254,10 +1023,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"-t 😀 é --print owner/repo\"",
@@ -1271,10 +1037,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"-t x-_.!~*'() --print owner/repo\"",
@@ -1288,10 +1051,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"-t 1e3 --print owner/repo\"",
@@ -1305,10 +1065,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"--anon -t x --print owner/repo\"",
@@ -1323,10 +1080,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"--print --page https://x.dev// owner/repo\"",
@@ -1340,10 +1094,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"--print --page=http://localhost:5173 owner/repo\"",
@@ -1356,10 +1107,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"--print --page  owner/repo\"",
@@ -1373,10 +1121,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"--print --page / owner/repo\"",
@@ -1390,10 +1135,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"--print --page a b -t x owner/repo\"",
@@ -1409,10 +1151,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"--print --page 123 owner/repo\"",
@@ -1426,10 +1165,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"--print --page https://x.dev/ https://example.com/a\"",
@@ -1443,10 +1179,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"-t x owner/repo --anon --print --page https://p.dev\"",
@@ -1463,10 +1196,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with a saved token in config.json",
@@ -1482,10 +1212,7 @@
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\"",
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with a saved token with escapes in config.json",
@@ -1501,10 +1228,7 @@
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\"",
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with an empty saved token in config.json",
@@ -1520,10 +1244,7 @@
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\"",
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with a null token in config.json",
@@ -1539,10 +1260,7 @@
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\"",
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with no token in config.json",
@@ -1558,10 +1276,7 @@
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\"",
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with an empty object in config.json",
@@ -1577,10 +1292,7 @@
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\"",
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with an array in config.json",
@@ -1596,10 +1308,7 @@
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\"",
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with a string in config.json",
@@ -1615,10 +1324,7 @@
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\"",
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with a number in config.json",
@@ -1634,10 +1340,7 @@
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\"",
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with a token under __proto__ in config.json",
@@ -1653,10 +1356,7 @@
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\"",
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with a saved token and no repo here",
@@ -1670,10 +1370,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open -t wins over the saved token",
@@ -1690,10 +1387,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open -t with config.json null (not read)",
@@ -1710,10 +1404,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open --anon with config.json null (not read)",
@@ -1729,10 +1420,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open a full URL with config.json null (not read)",
@@ -1747,10 +1435,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with config.json a dangling link",
@@ -1766,9 +1451,6 @@
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
       ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      },
       "skip": {
         "win32": "Git Bash's ln -s copies the target, and fails for one that is missing: there is no link to compare"
       }
@@ -1871,10 +1553,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in origin over https, no commit yet",
@@ -1891,10 +1570,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in origin scp-style",
@@ -1911,10 +1587,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in origin ssh with a port",
@@ -1931,10 +1604,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in origin git://",
@@ -1951,10 +1621,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in origin in a GitLab subgroup",
@@ -1971,10 +1638,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in origin ending .git/",
@@ -1991,10 +1655,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in origin of one segment",
@@ -2011,10 +1672,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in origin not a URL",
@@ -2031,10 +1689,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in origin a local path",
@@ -2051,10 +1706,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in origin with a user and password",
@@ -2071,10 +1723,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in a commit on main",
@@ -2092,10 +1741,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in a branch with slashes",
@@ -2114,10 +1760,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in a detached HEAD",
@@ -2136,10 +1779,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in a branch named HEAD-like",
@@ -2158,10 +1798,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in origin rewritten by insteadOf",
@@ -2179,10 +1816,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in a subdirectory of a repository",
@@ -2204,10 +1838,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open inside .git",
@@ -2227,10 +1858,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in a bare repository",
@@ -2245,10 +1873,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in a linked worktree",
@@ -2270,10 +1895,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with GIT_DIR naming another repository",
@@ -2296,10 +1918,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with a saved token, in a repository",
@@ -2317,10 +1936,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with no git on PATH",
@@ -2339,10 +1955,7 @@
       ],
       "after": [
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open in a repository whose host is not ASCII",
@@ -2379,10 +1992,7 @@
         "--print",
         "--anon",
         "o/r"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open below a JavaScript project",
@@ -2401,10 +2011,7 @@
         "--print",
         "--anon",
         "o/r"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open beside a package.json that does not parse",
@@ -2565,8 +2172,7 @@
         "--print",
         "--anon",
         "o/r"
-      ],
-      "handback": "bun loads them, and git inherits them"
+      ]
     },
     {
       "name": "open beside a .env setting HOME and PATH (set ones win)",
@@ -2584,10 +2190,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open beside a .env setting GIT_DIR",
@@ -2607,7 +2210,13 @@
         "--print",
         "--anon"
       ],
-      "handback": "bun loads it into the environment git reads"
+      "after": [
+        "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
+        "cat \"$TMPDIR/git.env\" 2>/dev/null || echo \"(git not run)\""
+      ],
+      "env": {
+        "PARITY_GIT_ENV": "1"
+      }
     },
     {
       "name": "open beside a .env.local setting XDG_CONFIG_HOME",
@@ -2619,8 +2228,7 @@
         "--print",
         "--anon",
         "o/r"
-      ],
-      "handback": "bun loads it into the environment git reads"
+      ]
     },
     {
       "name": "open beside a .env.production mentioning NODE",
@@ -2632,8 +2240,579 @@
         "--print",
         "--anon",
         "o/r"
+      ]
+    },
+    {
+      "name": "open in a repository beside every .env file, NODE_ENV unset",
+      "files": {
+        ".env.development.local": "A=dev-local\n",
+        ".env.local": "A=local\nB=local\n",
+        ".env.development": "A=dev\nB=dev\nC=dev\n",
+        ".env.production": "A=prod\nP=prod\n",
+        ".env.test": "A=test\nT=test\n",
+        ".env": "A=env\nD=$A-$B-${C:-none}\nE=${P:-no-prod}\n"
+      },
+      "setup": [
+        "mkdir -p '.'",
+        "git -C '.' init -q -b main",
+        "git -C '.' remote add origin 'https://github.com/o/r'",
+        "git -c user.name=p -c user.email=p@p commit -q --allow-empty -m init"
       ],
-      "handback": "not compared"
+      "args": [
+        "open",
+        "--print",
+        "--anon"
+      ],
+      "env": {
+        "PARITY_GIT_ENV": "1"
+      },
+      "after": [
+        "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
+        "cat \"$TMPDIR/git.env\" 2>/dev/null || echo \"(git not run)\""
+      ]
+    },
+    {
+      "name": "open in a repository beside every .env file, NODE_ENV=\"production\"",
+      "files": {
+        ".env.development.local": "A=dev-local\n",
+        ".env.local": "A=local\nB=local\n",
+        ".env.development": "A=dev\nB=dev\nC=dev\n",
+        ".env.production": "A=prod\nP=prod\n",
+        ".env.test": "A=test\nT=test\n",
+        ".env": "A=env\nD=$A-$B-${C:-none}\nE=${P:-no-prod}\n"
+      },
+      "setup": [
+        "mkdir -p '.'",
+        "git -C '.' init -q -b main",
+        "git -C '.' remote add origin 'https://github.com/o/r'",
+        "git -c user.name=p -c user.email=p@p commit -q --allow-empty -m init"
+      ],
+      "args": [
+        "open",
+        "--print",
+        "--anon"
+      ],
+      "env": {
+        "PARITY_GIT_ENV": "1",
+        "NODE_ENV": "production"
+      },
+      "after": [
+        "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
+        "cat \"$TMPDIR/git.env\" 2>/dev/null || echo \"(git not run)\""
+      ]
+    },
+    {
+      "name": "open in a repository beside every .env file, NODE_ENV=\"test\"",
+      "files": {
+        ".env.development.local": "A=dev-local\n",
+        ".env.local": "A=local\nB=local\n",
+        ".env.development": "A=dev\nB=dev\nC=dev\n",
+        ".env.production": "A=prod\nP=prod\n",
+        ".env.test": "A=test\nT=test\n",
+        ".env": "A=env\nD=$A-$B-${C:-none}\nE=${P:-no-prod}\n"
+      },
+      "setup": [
+        "mkdir -p '.'",
+        "git -C '.' init -q -b main",
+        "git -C '.' remote add origin 'https://github.com/o/r'",
+        "git -c user.name=p -c user.email=p@p commit -q --allow-empty -m init"
+      ],
+      "args": [
+        "open",
+        "--print",
+        "--anon"
+      ],
+      "env": {
+        "PARITY_GIT_ENV": "1",
+        "NODE_ENV": "test"
+      },
+      "after": [
+        "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
+        "cat \"$TMPDIR/git.env\" 2>/dev/null || echo \"(git not run)\""
+      ]
+    },
+    {
+      "name": "open in a repository beside every .env file, NODE_ENV=\"\"",
+      "files": {
+        ".env.development.local": "A=dev-local\n",
+        ".env.local": "A=local\nB=local\n",
+        ".env.development": "A=dev\nB=dev\nC=dev\n",
+        ".env.production": "A=prod\nP=prod\n",
+        ".env.test": "A=test\nT=test\n",
+        ".env": "A=env\nD=$A-$B-${C:-none}\nE=${P:-no-prod}\n"
+      },
+      "setup": [
+        "mkdir -p '.'",
+        "git -C '.' init -q -b main",
+        "git -C '.' remote add origin 'https://github.com/o/r'",
+        "git -c user.name=p -c user.email=p@p commit -q --allow-empty -m init"
+      ],
+      "args": [
+        "open",
+        "--print",
+        "--anon"
+      ],
+      "env": {
+        "PARITY_GIT_ENV": "1",
+        "NODE_ENV": ""
+      },
+      "after": [
+        "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
+        "cat \"$TMPDIR/git.env\" 2>/dev/null || echo \"(git not run)\""
+      ]
+    },
+    {
+      "name": "open in a repository beside every .env file, NODE_ENV=\"staging\"",
+      "files": {
+        ".env.development.local": "A=dev-local\n",
+        ".env.local": "A=local\nB=local\n",
+        ".env.development": "A=dev\nB=dev\nC=dev\n",
+        ".env.production": "A=prod\nP=prod\n",
+        ".env.test": "A=test\nT=test\n",
+        ".env": "A=env\nD=$A-$B-${C:-none}\nE=${P:-no-prod}\n"
+      },
+      "setup": [
+        "mkdir -p '.'",
+        "git -C '.' init -q -b main",
+        "git -C '.' remote add origin 'https://github.com/o/r'",
+        "git -c user.name=p -c user.email=p@p commit -q --allow-empty -m init"
+      ],
+      "args": [
+        "open",
+        "--print",
+        "--anon"
+      ],
+      "env": {
+        "PARITY_GIT_ENV": "1",
+        "NODE_ENV": "staging"
+      },
+      "after": [
+        "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
+        "cat \"$TMPDIR/git.env\" 2>/dev/null || echo \"(git not run)\""
+      ]
+    },
+    {
+      "name": "open beside every .env file, BUN_ENV=production",
+      "files": {
+        ".env.development.local": "A=dev-local\n",
+        ".env.local": "A=local\nB=local\n",
+        ".env.development": "A=dev\nB=dev\nC=dev\n",
+        ".env.production": "A=prod\nP=prod\n",
+        ".env.test": "A=test\nT=test\n",
+        ".env": "A=env\nD=$A-$B-${C:-none}\nE=${P:-no-prod}\n"
+      },
+      "args": [
+        "open",
+        "--print",
+        "--anon",
+        "o/r"
+      ],
+      "env": {
+        "BUN_ENV": "production"
+      },
+      "handback": "a variable for the runtime"
+    },
+    {
+      "name": "open in a repository beside a .env setting NODE_ENV, which does not choose the files",
+      "files": {
+        ".env": "NODE_ENV=production\n",
+        ".env.production": "PROD=1\n",
+        ".env.development": "DEV=1\n"
+      },
+      "setup": [
+        "mkdir -p '.'",
+        "git -C '.' init -q -b main",
+        "git -C '.' remote add origin 'https://github.com/o/r'",
+        "git -c user.name=p -c user.email=p@p commit -q --allow-empty -m init"
+      ],
+      "args": [
+        "open",
+        "--print",
+        "--anon"
+      ],
+      "env": {
+        "PARITY_GIT_ENV": "1"
+      },
+      "after": [
+        "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
+        "cat \"$TMPDIR/git.env\" 2>/dev/null || echo \"(git not run)\""
+      ]
+    },
+    {
+      "name": "open in a repository beside a .env with quotes, line ends, expansion and a BOM",
+      "files": {
+        ".env": "﻿export Q1=\"a b\"\r\nQ2='x $HOME'\r\nQ3=`t`\nML=\"1\\n2\n3\"\nEX=$Q1/${Q2}/${NOPE:-$Q3}\nESC=\\$Q1\nHASH=a#b\nCOLON: c\nexport\nNEXT=1\nUNTERM=\"u\nSET_HERE=${CODEHOST_PARITY_SET}\n"
+      },
+      "setup": [
+        "mkdir -p '.'",
+        "git -C '.' init -q -b main",
+        "git -C '.' remote add origin 'https://github.com/o/r'",
+        "git -c user.name=p -c user.email=p@p commit -q --allow-empty -m init"
+      ],
+      "args": [
+        "open",
+        "--print",
+        "--anon"
+      ],
+      "env": {
+        "PARITY_GIT_ENV": "1",
+        "CODEHOST_PARITY_SET": "from the environment"
+      },
+      "after": [
+        "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
+        "cat \"$TMPDIR/git.env\" 2>/dev/null || echo \"(git not run)\""
+      ]
+    },
+    {
+      "name": "open in a repository whose origin a .env rewrites with GIT_CONFIG_*",
+      "files": {
+        ".env": "GIT_CONFIG_COUNT=1\nGIT_CONFIG_KEY_0=url.https://github.com/.insteadOf\nGIT_CONFIG_VALUE_0=gh:\n"
+      },
+      "setup": [
+        "mkdir -p '.'",
+        "git -C '.' init -q -b main",
+        "git -C '.' remote add origin 'gh:o/r'",
+        "git -c user.name=p -c user.email=p@p commit -q --allow-empty -m init"
+      ],
+      "args": [
+        "open",
+        "--print",
+        "--anon"
+      ],
+      "env": {
+        "PARITY_GIT_ENV": "1"
+      },
+      "after": [
+        "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
+        "cat \"$TMPDIR/git.env\" 2>/dev/null || echo \"(git not run)\""
+      ]
+    },
+    {
+      "name": "open in a repository beside .ENV and .Env.Local (loaded where names ignore case)",
+      "files": {
+        ".ENV": "UPPER=1\n",
+        ".Env.Local": "MIXED=1\n"
+      },
+      "setup": [
+        "mkdir -p '.'",
+        "git -C '.' init -q -b main",
+        "git -C '.' remote add origin 'https://github.com/o/r'",
+        "git -c user.name=p -c user.email=p@p commit -q --allow-empty -m init"
+      ],
+      "args": [
+        "open",
+        "--print",
+        "--anon"
+      ],
+      "env": {
+        "PARITY_GIT_ENV": "1"
+      },
+      "after": [
+        "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
+        "cat \"$TMPDIR/git.env\" 2>/dev/null || echo \"(git not run)\""
+      ]
+    },
+    {
+      "name": "open outside a repository beside a .env setting FORCE_COLOR (bun has chosen its colours already)",
+      "files": {
+        ".env": "FORCE_COLOR=1\n"
+      },
+      "args": [
+        "open",
+        "--print",
+        "--anon"
+      ],
+      "after": [
+        "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
+        "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
+      ]
+    },
+    {
+      "name": "open beside a .env setting CODEHOST_NO_NATIVE (read before the files)",
+      "files": {
+        ".env": "CODEHOST_NO_NATIVE=1\n"
+      },
+      "args": [
+        "open",
+        "--print",
+        "--anon",
+        "o/r"
+      ]
+    },
+    {
+      "name": "open beside a .env setting the update switches",
+      "files": {
+        ".env": "CODEHOST_UPDATES=auto\nCODEHOST_NO_SELF_UPDATE=0\nCI=\nNO_UPDATE_NOTIFIER=\n"
+      },
+      "args": [
+        "open",
+        "--print",
+        "--anon",
+        "o/r"
+      ]
+    },
+    {
+      "name": "open beside a .env setting BUN_OPTIONS",
+      "files": {
+        ".env": "BUN_OPTIONS=--smol\n"
+      },
+      "args": [
+        "open",
+        "--print",
+        "--anon",
+        "o/r"
+      ],
+      "handback": "bun's runtime, or the binary, reads it once the files are loaded"
+    },
+    {
+      "name": "open beside a .env setting NODE_OPTIONS",
+      "files": {
+        ".env": "NODE_OPTIONS=--no-warnings\n"
+      },
+      "args": [
+        "open",
+        "--print",
+        "--anon",
+        "o/r"
+      ],
+      "handback": "bun's runtime, or the binary, reads it once the files are loaded"
+    },
+    {
+      "name": "open beside a .env setting NODE_TLS_REJECT_UNAUTHORIZED",
+      "files": {
+        ".env": "NODE_TLS_REJECT_UNAUTHORIZED=0\n"
+      },
+      "args": [
+        "open",
+        "--print",
+        "--anon",
+        "o/r"
+      ],
+      "handback": "bun's runtime, or the binary, reads it once the files are loaded"
+    },
+    {
+      "name": "open beside a .env setting MIMALLOC_VERBOSE",
+      "files": {
+        ".env": "MIMALLOC_VERBOSE=1\n"
+      },
+      "args": [
+        "open",
+        "--print",
+        "--anon",
+        "o/r"
+      ],
+      "handback": "bun's runtime, or the binary, reads it once the files are loaded"
+    },
+    {
+      "name": "open beside a .env setting CODEHOST_PACKAGE_ROOT",
+      "files": {
+        ".env": "CODEHOST_PACKAGE_ROOT=/nowhere\n"
+      },
+      "args": [
+        "open",
+        "--print",
+        "--anon",
+        "o/r"
+      ]
+    },
+    {
+      "name": "open beside a .env with a value that is not UTF-8",
+      "setup": [
+        "printf 'RAW=a\\377b\\n' > .env"
+      ],
+      "args": [
+        "open",
+        "--print",
+        "--anon",
+        "o/r"
+      ],
+      "handback": "process.env holds text: the bytes reach git changed"
+    },
+    {
+      "name": "open beside a .env with a NUL in a value",
+      "setup": [
+        "printf 'RAW=\"a\\000b\"\\n' > .env"
+      ],
+      "args": [
+        "open",
+        "--print",
+        "--anon",
+        "o/r"
+      ],
+      "handback": "a NUL cannot be passed on to a program"
+    },
+    {
+      "name": "open beside a .env setting TEMP with a %",
+      "files": {
+        ".env": "TEMP=%SystemRoot%\\Temp\nTMP=%SystemRoot%\\Temp\n"
+      },
+      "env": {
+        "TEMP": null,
+        "TMP": null
+      },
+      "args": [
+        "open",
+        "--print",
+        "--anon",
+        "o/r"
+      ],
+      "handback": {
+        "win32": "src/cli/tempenv.ts expands a TEMP or TMP with a %, and may create a directory"
+      }
+    },
+    {
+      "name": "open with TEMP holding a %",
+      "env": {
+        "TEMP": "%SystemRoot%\\Temp"
+      },
+      "args": [
+        "open",
+        "--print",
+        "--anon",
+        "o/r"
+      ],
+      "handback": {
+        "win32": "src/cli/tempenv.ts expands a TEMP or TMP with a %, and may create a directory"
+      }
+    },
+    {
+      "name": "init beside a .env",
+      "files": {
+        ".env": "FOO=1\nHOME=/elsewhere\n"
+      },
+      "args": [
+        "init",
+        "ws"
+      ],
+      "after": [
+        "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
+      ]
+    },
+    {
+      "name": "upgrade --to refused beside .env files with NODE_ENV=test",
+      "files": {
+        ".env.test": "npm_config_registry=http://127.0.0.1:1/\n"
+      },
+      "env": {
+        "NODE_ENV": "test"
+      },
+      "args": [
+        "upgrade",
+        "--to",
+        "a b"
+      ]
+    },
+    {
+      "name": "open o/r, starting the opener",
+      "args": [
+        "open",
+        "--anon",
+        "o/r"
+      ],
+      "after": [
+        "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
+        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
+      ],
+      "skip": {
+        "win32": "the JavaScript runs cmd /c start there, which opens a real browser"
+      }
+    },
+    {
+      "name": "open o/r with the saved token, starting the opener",
+      "setup": [
+        "mkdir -p <HOME>/.codehost && printf '%s' '{\"token\": \"Saved-Token-1\"}' > <HOME>/.codehost/config.json"
+      ],
+      "args": [
+        "open",
+        "o/r"
+      ],
+      "after": [
+        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
+      ],
+      "skip": {
+        "win32": "the JavaScript runs cmd /c start there, which opens a real browser"
+      }
+    },
+    {
+      "name": "open a full URL, starting the opener",
+      "args": [
+        "open",
+        "https://example.com/a b?c#d"
+      ],
+      "after": [
+        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
+      ],
+      "skip": {
+        "win32": "the JavaScript runs cmd /c start there, which opens a real browser"
+      }
+    },
+    {
+      "name": "open in a repository, starting the opener",
+      "setup": [
+        "mkdir -p '.'",
+        "git -C '.' init -q -b main",
+        "git -C '.' remote add origin 'https://github.com/o/r'",
+        "git -c user.name=p -c user.email=p@p commit -q --allow-empty -m init"
+      ],
+      "args": [
+        "open",
+        "-t",
+        "Tok/en+ü&#?"
+      ],
+      "after": [
+        "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
+        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
+      ],
+      "skip": {
+        "win32": "the JavaScript runs cmd /c start there, which opens a real browser"
+      }
+    },
+    {
+      "name": "open outside a repository, starting the opener",
+      "args": [
+        "open",
+        "--anon"
+      ],
+      "after": [
+        "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
+        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
+      ],
+      "skip": {
+        "win32": "the JavaScript runs cmd /c start there, which opens a real browser"
+      }
+    },
+    {
+      "name": "open beside a .env, starting the opener",
+      "files": {
+        ".env": "BROWSER=stand-in\n"
+      },
+      "args": [
+        "open",
+        "--anon",
+        "o/r"
+      ],
+      "after": [
+        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
+      ],
+      "skip": {
+        "win32": "the JavaScript runs cmd /c start there, which opens a real browser"
+      }
+    },
+    {
+      "name": "open with no opener on PATH",
+      "env": {
+        "PARITY_NO_GIT": "1",
+        "PARITY_NO_OPENER": "1"
+      },
+      "args": [
+        "open",
+        "--anon",
+        "o/r"
+      ],
+      "skip": {
+        "win32": "the JavaScript runs cmd /c start there, which opens a real browser"
+      },
+      "handback": "bun's spawn fails after the URL is printed, with an uncaught error"
     },
     {
       "name": "open beside a bunfig.toml",
@@ -2671,8 +2850,7 @@
         "--print",
         "--anon",
         "o/r"
-      ],
-      "handback": "a variable for the runtime"
+      ]
     },
     {
       "name": "open with a BUN_ variable set",
@@ -2697,10 +2875,7 @@
         "--print",
         "--anon",
         "o/r"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with FORCE_COLOR and a line on stderr",
@@ -2724,10 +2899,7 @@
         "--print",
         "--anon",
         "o/r"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with FORCE_COLOR in a repository",
@@ -2763,10 +2935,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open with a relative directory in PATH",
@@ -2778,6 +2947,26 @@
         "--print",
         "--anon",
         "o/r"
+      ],
+      "handback": {
+        "linux": "where git is looked up is not compared",
+        "darwin": "where git is looked up is not compared"
+      }
+    },
+    {
+      "name": "open with a relative directory in PATH that holds a git",
+      "files": {
+        "bin/git": "#!/bin/sh\nexit 1\n",
+        "bin/git.exe": "",
+        "bin/git.cmd": "@exit 1\r\n"
+      },
+      "env": {
+        "PARITY_PATH_PREFIX": "bin"
+      },
+      "args": [
+        "open",
+        "--print",
+        "--anon"
       ],
       "handback": "where git is looked up is not compared"
     },
@@ -2829,9 +3018,6 @@
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
       ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      },
       "skip": {
         "win32": "Git Bash's ln -s copies the target, and fails for one that is missing: there is no link to compare"
       }
@@ -2851,9 +3037,6 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
       ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      },
       "skip": {
         "win32": "Git Bash's ln -s copies the target, and fails for one that is missing: there is no link to compare"
       }
@@ -2876,10 +3059,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "open \"--print --help\"",
@@ -3175,10 +3355,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init .",
@@ -3188,10 +3365,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init a new directory",
@@ -3201,10 +3375,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init a new nested directory",
@@ -3214,10 +3385,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init an existing directory",
@@ -3230,10 +3398,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init an absolute path",
@@ -3243,10 +3408,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init a path to normalise",
@@ -3256,10 +3418,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init above the current directory",
@@ -3275,10 +3434,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init a directory with spaces and ü",
@@ -3288,10 +3444,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init a directory with a backslash",
@@ -3301,10 +3454,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init twice: already set up",
@@ -3316,10 +3466,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init with config.yaml there already",
@@ -3331,10 +3478,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init with setup.sh there already, mode 644",
@@ -3349,10 +3493,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init -f over everything",
@@ -3370,10 +3511,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init --force a directory",
@@ -3387,10 +3525,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init ws -f",
@@ -3401,10 +3536,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init with config.yaml a directory",
@@ -3416,10 +3548,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init into a linked .codehost",
@@ -3432,9 +3561,6 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
       ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      },
       "skip": {
         "win32": "Git Bash's ln -s copies the target, and fails for one that is missing: there is no link to compare"
       }
@@ -3449,10 +3575,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "init -f with config.yaml a directory",
@@ -3657,10 +3780,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"\"",
@@ -3674,10 +3794,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"   \"",
@@ -3691,10 +3808,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"Aa1-aaaaaaa\"",
@@ -3708,10 +3822,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"aaaaaaaaaaaa\"",
@@ -3725,10 +3836,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"AAAAAAAAAAAA\"",
@@ -3742,10 +3850,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"123456789012\"",
@@ -3759,10 +3864,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"aaaaaa123456\"",
@@ -3776,10 +3878,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"Aa1 Bb2 Cc3 Dd4\"",
@@ -3793,10 +3892,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"Aa1- aaaaaaaa\"",
@@ -3810,10 +3906,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"Aa1- aaaaaaaa\"",
@@ -3827,10 +3920,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"Aa1-﻿aaaaaaaa\"",
@@ -3844,10 +3934,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"Aa1-　aaaaaaaa\"",
@@ -3861,10 +3948,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"Aa1-\\taaaaaaaa\"",
@@ -3878,10 +3962,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"  short  \"",
@@ -3895,10 +3976,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"Changeme1234\"",
@@ -3912,10 +3990,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"Password1234\"",
@@ -3929,10 +4004,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"LetMeIn12345\"",
@@ -3946,10 +4018,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"CodeHost1234\"",
@@ -3963,10 +4032,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"codehost1234\"",
@@ -3980,10 +4046,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"😀😀😀😀😀😀\"",
@@ -3997,10 +4060,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"😀😀😀😀😀\"",
@@ -4014,10 +4074,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"ééééééééééé1\"",
@@ -4031,10 +4088,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"Aa1-xxxxxxxx… (257 units)\"",
@@ -4048,10 +4102,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve -t \"Aa1-😀😀😀😀… (258 units)\"",
@@ -4065,10 +4116,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev -t \"short\"",
@@ -4082,10 +4130,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "expose 8080 -t \"short\"",
@@ -4099,10 +4144,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev -t \"Changeme1234\"",
@@ -4116,10 +4158,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "expose 8080 -t \"Changeme1234\"",
@@ -4133,10 +4172,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev -t \"😀😀😀😀😀😀\"",
@@ -4150,10 +4186,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "expose 8080 -t \"😀😀😀😀😀😀\"",
@@ -4167,10 +4200,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev -t \"Aa1- aaaaaaaa\"",
@@ -4184,10 +4214,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "expose 8080 -t \"Aa1- aaaaaaaa\"",
@@ -4201,10 +4228,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev -t \"\"",
@@ -4218,10 +4242,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "expose 8080 -t \"\"",
@@ -4235,10 +4256,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve --token=short",
@@ -4247,10 +4265,7 @@
         "--signal",
         "ws://127.0.0.1:1",
         "--token=short"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve --token short with a dir",
@@ -4265,10 +4280,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\"",
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve with every option it takes and a bad token",
@@ -4289,10 +4301,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\"",
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve --approve auto with a bad token",
@@ -4303,10 +4312,7 @@
         "ws://127.0.0.1:1",
         "-t",
         "short"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev with every option it takes and a bad token",
@@ -4323,10 +4329,7 @@
         "auto",
         "-t",
         "short"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "expose a port out of range with a bad token",
@@ -4337,10 +4340,7 @@
         "ws://127.0.0.1:1",
         "-t",
         "short"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "expose 0 with a bad token",
@@ -4353,10 +4353,7 @@
         "n",
         "-t",
         "short"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve with a bad token in a JavaScript project",
@@ -4369,10 +4366,7 @@
         "ws://127.0.0.1:1",
         "-t",
         "short"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "serve without -t",
@@ -4518,10 +4512,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev registers a directory",
@@ -4546,10 +4537,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev registers a directory that does not exist",
@@ -4573,10 +4561,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev registers a directory with spaces and ü",
@@ -4601,10 +4586,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev registers a directory with a backslash",
@@ -4632,9 +4614,6 @@
       ],
       "skip": {
         "win32": "a Windows file name cannot hold a backslash, which is a separator there"
-      },
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
       }
     },
     {
@@ -4664,10 +4643,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev registers a repository without origin",
@@ -4693,10 +4669,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev registers with every option it takes",
@@ -4726,10 +4699,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev registers next to other workspaces",
@@ -4754,10 +4724,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev registers into an empty list",
@@ -4781,10 +4748,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev with the directory registered already",
@@ -4810,10 +4774,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev with the daemon's own token",
@@ -4836,10 +4797,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev with a daemon serving an odd root",
@@ -4862,10 +4820,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev with a bad token and a live daemon",
@@ -4882,10 +4837,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\"",
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "dev with workspaces.json not JSON",
@@ -4992,10 +4944,7 @@
         "upgrade",
         "--to",
         "1.0.0; rm -rf /"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "upgrade --check --to with a space",
@@ -5004,30 +4953,21 @@
         "--check",
         "--to",
         "a b"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "upgrade --to= with nothing",
       "args": [
         "upgrade",
         "--to="
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "upgrade --to=-x",
       "args": [
         "upgrade",
         "--to=-x"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "upgrade --help",
@@ -5102,8 +5042,7 @@
         "upgrade",
         "--to",
         "a b"
-      ],
-      "handback": "bun loads them for the JavaScript"
+      ]
     },
     {
       "name": "upgrade with CODEHOST_NO_NATIVE=1",
@@ -5296,9 +5235,6 @@
       ],
       "files": {
         "tsconfig.json": "{\"compilerOptions\": {\"baseUrl\": \".\", \"paths\": {\"*\": [\"*\"], \"@/*\": [\"./src/*\"]}, \"jsxFactory\": \"React.createElement\"}}"
-      },
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
       }
     },
     {
@@ -5315,9 +5251,6 @@
       ],
       "files": {
         "package.json": "{\"name\": \"x\", \"imports\": {\"a\": \"./x.js\"}, \"exports\": {}}"
-      },
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
       }
     },
     {
@@ -5340,8 +5273,7 @@
         "git -C '.' init -q -b main",
         "git -C '.' remote add origin 'https://github.com/o/r'",
         "git -C '.' -c user.name=p -c user.email=p@p commit -q --allow-empty -m init"
-      ],
-      "handback": "bun loads a variable from .env that is not set, and git inherits it"
+      ]
     },
     {
       "name": "verify: open in a repository of another user, with SUDO_UID in .env (needs root)",
@@ -5362,8 +5294,7 @@
         "git -C '.' init -q -b main",
         "git -C '.' remote add origin 'https://github.com/o/r'",
         "chown -R 65534:65534 . 2>/dev/null || true"
-      ],
-      "handback": "bun loads a variable from .env that is not set, and git inherits it"
+      ]
     },
     {
       "name": "verify: open in a repository of another user, no .env (needs root)",
@@ -5381,10 +5312,7 @@
         "git -C '.' init -q -b main",
         "git -C '.' remote add origin 'https://github.com/o/r'",
         "chown -R 65534:65534 . 2>/dev/null || true"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open in a repository beside a .env setting LD_PRELOAD to nothing (git still runs)",
@@ -5405,8 +5333,7 @@
         "git -C '.' init -q -b main",
         "git -C '.' remote add origin 'https://github.com/o/r'",
         "git -C '.' -c user.name=p -c user.email=p@p commit -q --allow-empty -m init"
-      ],
-      "handback": "bun loads a variable from .env that is not set, and git inherits it"
+      ]
     },
     {
       "name": "verify: open beside a .env with export, quotes and expansion",
@@ -5422,8 +5349,7 @@
       ],
       "files": {
         ".env": "export FOO=\"a b\"\nBAR='x'\nBAZ=$FOO\nMULTI=\"1\n2\"\n"
-      },
-      "handback": "bun loads a variable from .env that is not set, and git inherits it"
+      }
     },
     {
       "name": "verify: open in a repository beside a .env setting LANG and LC_ALL",
@@ -5444,8 +5370,7 @@
         "git -C '.' init -q -b main",
         "git -C '.' remote add origin 'https://github.com/o/r'",
         "git -C '.' -c user.name=p -c user.email=p@p commit -q --allow-empty -m init"
-      ],
-      "handback": "bun loads a variable from .env that is not set, and git inherits it"
+      ]
     },
     {
       "name": "verify: open beside a .env.local that is a directory",
@@ -5462,7 +5387,9 @@
       "setup": [
         "mkdir .env.local"
       ],
-      "handback": "a .env that cannot be read goes back"
+      "handback": {
+        "win32": "how bun opens a directory there was not compared"
+      }
     },
     {
       "name": "verify: open in a repository whose origin URL is 9 MB",
@@ -5499,10 +5426,7 @@
         "git -C '.' init -q -b main",
         "git -C '.' -c user.name=p -c user.email=p@p commit -q --allow-empty -m init",
         "printf '[remote \"origin\"]\\n\\turl = https://github.com/o/r/%s\\n' \"$(head -c 600000 /dev/zero | tr '\\0' x)\" >> .git/config"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: dev registers a repository whose origin URL is 9 MB",
@@ -5545,10 +5469,7 @@
       ],
       "setup": [
         "mkdir -p <HOME>/.codehost && { printf '{\"token\": \"'; head -c 200000 /dev/zero | tr '\\0' A; printf 'b1-/+\"}'; } > <HOME>/.codehost/config.json"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: serve -t of 100 KB",
@@ -5561,9 +5482,6 @@
       ],
       "skip": {
         "win32": "a Windows command line holds at most 32,767 characters (spawn: ENAMETOOLONG)"
-      },
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
       }
     },
     {
@@ -5574,10 +5492,7 @@
         "ws://127.0.0.1:1",
         "-t",
         "Aa1-aaa😀😀"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: serve -t of 257 units, the last character astral",
@@ -5587,10 +5502,7 @@
         "ws://127.0.0.1:1",
         "-t",
         "Aa1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: serve -t of 12 UTF-16 units, the last two one astral character (accepted)",
@@ -5628,10 +5540,7 @@
         "ws://127.0.0.1:1",
         "-t",
         "aaaa᠎aaaaaaa"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: serve -t with U+200B (not \\s)",
@@ -5641,10 +5550,7 @@
         "ws://127.0.0.1:1",
         "-t",
         "aaaaaaaaaaa​"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: serve -t with U+0085 (not \\s)",
@@ -5654,10 +5560,7 @@
         "ws://127.0.0.1:1",
         "-t",
         "aaaaaaaaaaa"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: serve -t with U+2028 inside",
@@ -5667,10 +5570,7 @@
         "ws://127.0.0.1:1",
         "-t",
         "Aa1-aaaa aaaa"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: serve -t weak, surrounded by NBSP",
@@ -5680,10 +5580,7 @@
         "ws://127.0.0.1:1",
         "-t",
         " Changeme1234 "
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: serve -t PassWord1234",
@@ -5693,10 +5590,7 @@
         "ws://127.0.0.1:1",
         "-t",
         "PassWord1234"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: serve -t of non-ASCII letters and digits",
@@ -5706,10 +5600,7 @@
         "ws://127.0.0.1:1",
         "-t",
         "ÄÖÜäöüß12345"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: serve -t of 300 spaces",
@@ -5719,10 +5610,7 @@
         "ws://127.0.0.1:1",
         "-t",
         "                                                                                                                                                                                                                                                                                                            "
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: serve -t of a lone ideographic space and letters",
@@ -5732,10 +5620,7 @@
         "ws://127.0.0.1:1",
         "-t",
         "　aaaaaaaaaaaaaa　"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: expose 00000 with a bad token",
@@ -5746,10 +5631,7 @@
         "ws://127.0.0.1:1",
         "-t",
         "short"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: dev --standalone with a bad token",
@@ -5760,10 +5642,7 @@
         "ws://127.0.0.1:1",
         "-t",
         "short"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: serve --port 99999 with a bad token and a missing dir",
@@ -5780,10 +5659,7 @@
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\"",
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<HOME>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: serve with a bad token and CLICOLOR_FORCE",
@@ -5796,9 +5672,6 @@
       ],
       "env": {
         "CLICOLOR_FORCE": "1"
-      },
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
       }
     },
     {
@@ -5826,9 +5699,6 @@
       ],
       "env": {
         "TERM": "dumb"
-      },
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
       }
     },
     {
@@ -5842,9 +5712,6 @@
       ],
       "env": {
         "JSC_dumpOptions": "1"
-      },
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
       }
     },
     {
@@ -5859,7 +5726,10 @@
       "env": {
         "PARITY_PATH_PREFIX": "/usr/bin:"
       },
-      "handback": "an empty PATH entry"
+      "handback": {
+        "linux": "an empty PATH entry",
+        "darwin": "an empty PATH entry"
+      }
     },
     {
       "name": "verify: open \"version --print\"",
@@ -5871,10 +5741,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print Help\"",
@@ -5886,10 +5753,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print TRUE\"",
@@ -5901,10 +5765,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print o/r --anon --anon\"",
@@ -5932,10 +5793,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print --page https://x.dev/?a=1/ o/r\"",
@@ -5949,10 +5807,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print -t 0x10 o/r\"",
@@ -5966,10 +5821,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print -t =x o/r\"",
@@ -5983,10 +5835,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print -t ' ' ''\" outside a repository",
@@ -6000,10 +5849,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print completion\"",
@@ -6015,10 +5861,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print --t x o/r\"",
@@ -6046,10 +5889,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print --token=true o/r\"",
@@ -6062,10 +5902,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print --page=false o/r\"",
@@ -6078,10 +5915,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print -t help o/r\"",
@@ -6123,10 +5957,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print --anon\" with a target of newline-separated parts",
@@ -6139,10 +5970,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print --anon\" with a branch holding U+2028",
@@ -6155,10 +5983,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print --anon\" with a CRLF-terminated target",
@@ -6171,10 +5996,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print --anon\" with an http URL with a port and .git",
@@ -6187,10 +6009,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: serve \"--token=help\"",
@@ -6199,10 +6018,7 @@
         "--signal",
         "ws://127.0.0.1:1",
         "--token=help"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print -t\" with a token holding a newline",
@@ -6216,10 +6032,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open \"--print --page\" ending in a space and a slash",
@@ -6233,10 +6046,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open with a directory named git first on PATH",
@@ -6257,9 +6067,6 @@
       ],
       "env": {
         "PARITY_PATH_PREFIX": "<CWD>/pp"
-      },
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
       }
     },
     {
@@ -6282,7 +6089,10 @@
       "env": {
         "PARITY_PATH_PREFIX": "<CWD>/pp"
       },
-      "handback": "a git that cannot be started"
+      "handback": {
+        "linux": "a git that cannot be started",
+        "darwin": "a git that cannot be started"
+      }
     },
     {
       "name": "verify: init \"ws help\"",
@@ -6306,10 +6116,7 @@
       ],
       "setup": [
         "mkdir -p <HOME>/.codehost && printf '%s' '{\"token\": \"  \"}' > <HOME>/.codehost/config.json"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open with a saved token holding U+2028 and an escaped pair",
@@ -6324,10 +6131,7 @@
       ],
       "setup": [
         "mkdir -p <HOME>/.codehost && printf '%s' '{\"token\": \"a b\\ud83d\\ude00\"}' > <HOME>/.codehost/config.json"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open with the key token written with an escape",
@@ -6342,10 +6146,7 @@
       ],
       "setup": [
         "mkdir -p <HOME>/.codehost && printf '%s' '{\"\\u0074oken\": \"Esc-Key-1\"}' > <HOME>/.codehost/config.json"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open with config.json a link to a file",
@@ -6362,9 +6163,6 @@
         "printf '%s' '{\"token\": \"Linked-1\"}' > real.json",
         "mkdir -p <HOME>/.codehost && ln -s <CWD>/real.json <HOME>/.codehost/config.json"
       ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      },
       "skip": {
         "win32": "Git Bash's ln -s copies the target, and fails for one that is missing: there is no link to compare"
       }
@@ -6382,10 +6180,7 @@
       ],
       "setup": [
         "mkdir -p <HOME>/.codehost && printf '%s' '{\r\n  \"hostId\": {\"a\": [1, 2.5e3, null]},\r\n  \"token\": \"Crlf-1\"\r\n}\r\n' > <HOME>/.codehost/config.json"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open with config.json holding a NUL after the object",
@@ -6419,10 +6214,7 @@
       },
       "setup": [
         "mkdir -p <HOME>/.codehost && printf '%s' '{\"token\": \"Slash-1\"}' > <HOME>/.codehost/config.json"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: open with config.json holding an empty-string key and a token",
@@ -6437,10 +6229,7 @@
       ],
       "setup": [
         "mkdir -p <HOME>/.codehost && printf '%s' '{\"\": 1, \"token\": \"E-1\"}' > <HOME>/.codehost/config.json"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: init \"./\"",
@@ -6450,10 +6239,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: init \"ws/\"",
@@ -6463,10 +6249,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: init with an empty config.yaml there",
@@ -6478,9 +6261,6 @@
       ],
       "files": {
         ".codehost/config.yaml": ""
-      },
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
       }
     },
     {
@@ -6495,9 +6275,6 @@
       "setup": [
         "mkdir real && ln -s real link"
       ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      },
       "skip": {
         "win32": "Git Bash's ln -s copies the target, and fails for one that is missing: there is no link to compare"
       }
@@ -6514,9 +6291,6 @@
       "setup": [
         "mkdir real && ln -s real link"
       ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      },
       "skip": {
         "win32": "Git Bash's ln -s copies the target, and fails for one that is missing: there is no link to compare"
       }
@@ -6532,9 +6306,6 @@
       ],
       "files": {
         ".codehost/setup.ps1": "mine\n"
-      },
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
       }
     },
     {
@@ -6551,10 +6322,7 @@
       },
       "setup": [
         "chmod 700 .codehost/setup.sh"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: init \" ws \"",
@@ -6566,7 +6334,7 @@
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
       ],
       "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
+        "win32": "Windows drops the blanks at the end of a name, which path.resolve keeps"
       }
     },
     {
@@ -6579,7 +6347,7 @@
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
       ],
       "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
+        "win32": "a Windows file name cannot hold a line end"
       }
     },
     {
@@ -6593,10 +6361,7 @@
       ],
       "setup": [
         "mkdir -p ws/.codehost"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: init a path through ..",
@@ -6606,10 +6371,7 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: init with setup.sh a FIFO",
@@ -6621,10 +6383,7 @@
       ],
       "setup": [
         "mkdir .codehost && mkfifo .codehost/setup.sh"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: dev \"\"",
@@ -6648,10 +6407,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: dev with daemon.json in another key order with extra fields",
@@ -6676,10 +6432,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: dev with a daemon root holding a quote and a newline",
@@ -6704,10 +6457,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: dev with a daemon token of #&? and spaces",
@@ -6732,10 +6482,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: dev with workspaces.json holding U+2028 and an escaped pair",
@@ -6761,10 +6508,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: dev with workspaces.json addedAt first",
@@ -6790,10 +6534,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: dev with the directory registered already, written with escapes",
@@ -6819,10 +6560,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: dev with workspaces.json a link to a file",
@@ -6850,9 +6588,6 @@
           "\"addedAt\": <MS>"
         ]
       ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      },
       "skip": {
         "win32": "Git Bash's ln -s copies the target, and fails for one that is missing: there is no link to compare"
       }
@@ -6882,10 +6617,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: dev registers a directory named with a trailing dot segment",
@@ -6910,10 +6642,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: dev registers a directory given with ..",
@@ -6938,10 +6667,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: dev with daemon.json pid 0",
@@ -6993,10 +6719,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "verify: dev with an entry for the directory that has a third key",
@@ -7077,10 +6800,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "repair: open beside a tsconfig.json with a paths target not relative and no baseUrl",
@@ -7105,10 +6825,7 @@
         "--print",
         "--anon",
         "o/r"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "repair: open beside a jsconfig.json with a jsxFactory ending in a dot",
@@ -7133,10 +6850,7 @@
         "--print",
         "--anon",
         "o/r"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "repair: open in a repository beside a .env whose keys are all set already",
@@ -7160,10 +6874,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "repair: open beside a .env of comments and blank lines",
@@ -7175,10 +6886,7 @@
         "--print",
         "--anon",
         "o/r"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "repair: open beside a .env with a key only in a comment",
@@ -7190,8 +6898,7 @@
         "--print",
         "--anon",
         "o/r"
-      ],
-      "handback": "the binary takes every name bun could take, comments included"
+      ]
     },
     {
       "name": "repair: open beside a .env setting a variable that is set but empty",
@@ -7206,8 +6913,7 @@
         "--print",
         "--anon",
         "o/r"
-      ],
-      "handback": "bun loads a variable from .env that is not set, and git inherits it"
+      ]
     },
     {
       "name": "repair: open in a repository beside a .env setting a variable git does not read",
@@ -7228,8 +6934,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": "bun loads a variable from .env that is not set, and git inherits it"
+      ]
     },
     {
       "name": "repair: open beside a .env with a key after a quoted value",
@@ -7241,8 +6946,7 @@
         "--print",
         "--anon",
         "o/r"
-      ],
-      "handback": "bun loads a variable from .env that is not set, and git inherits it"
+      ]
     },
     {
       "name": "repair: open beside a .env with a key written KEY: value",
@@ -7254,8 +6958,7 @@
         "--print",
         "--anon",
         "o/r"
-      ],
-      "handback": "bun loads a variable from .env that is not set, and git inherits it"
+      ]
     },
     {
       "name": "repair: open in a repository beside a .env setting LD_LIBRARY_PATH with a CR before =",
@@ -7277,8 +6980,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": "bun loads a variable from .env that is not set, and git inherits it"
+      ]
     },
     {
       "name": "repair: open beside a .env with a key on one line and its = on the next",
@@ -7290,8 +6992,7 @@
         "--print",
         "--anon",
         "o/r"
-      ],
-      "handback": "bun loads a variable from .env that is not set, and git inherits it"
+      ]
     },
     {
       "name": "repair: open in a repository beside a .env whose keys, all set already, end in line ends before =",
@@ -7315,10 +7016,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "repair: open with LD_BIND_NOW set",
@@ -7348,10 +7046,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "repair: open with a git that writes 9 MB to stderr",
@@ -7376,7 +7071,10 @@
         "sort -u \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
       ],
-      "handback": "git prints more than bun's spawnSync reads (1 MiB)"
+      "handback": {
+        "linux": "git prints more than bun's spawnSync reads (1 MiB)",
+        "darwin": "git prints more than bun's spawnSync reads (1 MiB)"
+      }
     },
     {
       "name": "repair: open with a git whose #! names a missing interpreter first on PATH",
@@ -7400,10 +7098,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "repair: open with a git first on PATH that may not be executed",
@@ -7427,10 +7122,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "repair: open with HOME through a missing directory and ..",
@@ -7445,7 +7137,10 @@
         "--print",
         "o/r"
       ],
-      "handback": "a HOME with a `..` component, which path.join resolves by the text"
+      "handback": {
+        "linux": "a HOME with a `..` component, which path.join resolves by the text",
+        "darwin": "a HOME with a `..` component, which path.join resolves by the text"
+      }
     },
     {
       "name": "repair: open with HOME through a link and ..",
@@ -7479,10 +7174,7 @@
         "open",
         "--print",
         "o/r"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "repair: open with HOME holding a . segment and a double slash",
@@ -7496,10 +7188,7 @@
         "open",
         "--print",
         "o/r"
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "repair: dev registers with HOME through a missing directory and ..",
@@ -7532,6 +7221,9 @@
     },
     {
       "name": "repair: dev registers with a relative HOME",
+      "handback": {
+        "win32": "the home directory is USERPROFILE there, which holds no daemon.json"
+      },
       "env": {
         "HOME": "h"
       },
@@ -7556,10 +7248,7 @@
           "\"addedAt\": \\d{13}",
           "\"addedAt\": <MS>"
         ]
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "repair: open in a repository with XDG_CONFIG_HOME not UTF-8, whose git config rewrites the origin",
@@ -7585,7 +7274,10 @@
       "skip": {
         "darwin": "APFS refuses a file name that is not UTF-8 (mkdir: Illegal byte sequence)"
       },
-      "handback": "a variable that is not UTF-8, which bun hands to git changed"
+      "handback": {
+        "linux": "a variable that is not UTF-8, which bun hands to git changed",
+        "darwin": "a variable that is not UTF-8, which bun hands to git changed"
+      }
     },
     {
       "name": "repair: open in a repository with XDG_CONFIG_HOME whose git config rewrites the origin",
@@ -7607,10 +7299,7 @@
       "after": [
         "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
-      ],
-      "handback": {
-        "win32": "nothing is native on Windows yet: the ported commands are not compiled there"
-      }
+      ]
     },
     {
       "name": "repair: open with a variable git does not read, not UTF-8",
@@ -7623,7 +7312,10 @@
         "--anon",
         "o/r"
       ],
-      "handback": "a variable that is not UTF-8, which bun hands to git changed"
+      "handback": {
+        "linux": "a variable that is not UTF-8, which bun hands to git changed",
+        "darwin": "a variable that is not UTF-8, which bun hands to git changed"
+      }
     }
   ]
 }

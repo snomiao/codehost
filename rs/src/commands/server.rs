@@ -73,7 +73,7 @@ pub fn recognise(kind: Kind, args: &[String]) -> Option<Server> {
 }
 
 impl Server {
-    #[cfg(test)]
+    #[cfg(all(unix, test))]
     pub fn describe(&self) -> String {
         let dir = |default: &str| self.dir.clone().unwrap_or_else(|| default.to_string());
         match self.kind {
@@ -182,7 +182,7 @@ fn register(machine: &Machine, dir: &str) -> Result<Option<Change>, HandBack> {
 
 /// The branch of `dev` taken when a host daemon is live.
 fn register_with_daemon(machine: &Machine, token: &str, dir: &str) -> Result<Answer, HandBack> {
-    let dir = node::resolve(&machine.cwd, dir);
+    let dir = node::resolve(&machine.cwd, dir)?;
     let host = node::hostname().ok_or(HandBack)?;
     let daemon = live_daemon(machine)?;
     let change = register(machine, &dir)?;

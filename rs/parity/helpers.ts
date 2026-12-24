@@ -54,7 +54,7 @@ const show = (value: unknown) => (value === undefined ? "<none>" : String(value)
 function describe(command: string, argv: Record<string, unknown>): string {
   switch (command) {
     case "open":
-      return ["open", show(argv.target), show(argv.token), show(argv.anon), show(argv.page)].join("\u0001");
+      return ["open", show(argv.target), show(argv.token), show(argv.anon), show(argv.page), show(argv.print)].join("\u0001");
     case "init":
       return ["init", show(argv.dir), show(argv.force)].join("\u0001");
     case "serve":

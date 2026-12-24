@@ -241,7 +241,13 @@ fn helpers_answer_as_the_typescript_does() {
 /// input), three at a time, with nothing in the environment but PATH, HOME,
 /// TMPDIR and `env`, and returns what each printed (stdout, stderr).
 fn bun_in_each(dirs: &[std::path::PathBuf], entry: &Path, home: &Path, env: &[(&str, &str)]) -> Vec<(String, String)> {
-    let run = |dir: &Path| {
+    let env: Vec<(String, String)> = env.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect();
+    bun_in_each_with(dirs, entry, home, &vec![env; dirs.len()])
+}
+
+/// `bun_in_each`, with `envs[i]` added to the environment in `dirs[i]`.
+fn bun_in_each_with(dirs: &[std::path::PathBuf], entry: &Path, home: &Path, envs: &[Vec<(String, String)>]) -> Vec<(String, String)> {
+    let run = |(dir, env): (&std::path::PathBuf, &Vec<(String, String)>)| {
         let mut command = Command::new("bun");
         command
             .arg(entry)
@@ -258,9 +264,10 @@ fn bun_in_each(dirs: &[std::path::PathBuf], entry: &Path, home: &Path, env: &[(&
         assert!(output.status.success(), "bun failed in {}: {}", dir.display(), String::from_utf8_lossy(&output.stderr));
         (String::from_utf8_lossy(&output.stdout).into_owned(), String::from_utf8_lossy(&output.stderr).into_owned())
     };
-    let chunk = dirs.len().div_ceil(3).max(1);
+    let jobs: Vec<_> = dirs.iter().zip(envs).collect();
+    let chunk = jobs.len().div_ceil(4).max(1);
     std::thread::scope(|scope| {
-        let workers: Vec<_> = dirs.chunks(chunk).map(|part| scope.spawn(move || part.iter().map(|dir| run(dir)).collect::<Vec<_>>())).collect();
+        let workers: Vec<_> = jobs.chunks(chunk).map(|part| scope.spawn(move || part.iter().map(|&job| run(job)).collect::<Vec<_>>())).collect();
         workers.into_iter().flat_map(|worker| worker.join().unwrap()).collect()
     })
 }
@@ -389,86 +396,166 @@ fn project_files_the_binary_accepts_are_quiet_in_bun() {
     assert!(accepted >= 100 && warned >= 100, "too few of either to compare: {accepted} accepted, {warned} warned about");
 }
 
-/// What bun loads from a `.env` file, against what the binary looks for.
-/// Generates some hundreds of files from the pieces bun's parser cares about
-/// (blanks, `export`, `=` and `:`, quotes of three kinds, escapes, comments,
-/// line ends of three kinds, also between a key and its `=`, `$` expansion),
-/// and one file for every byte that is not a key character, put before a
-/// key, inside it, between it and its `=`, and after its `:`. Has bun 1.4.0
-/// print its environment beside each, and requires that every variable it
-/// added is a name `dotenv_keys` found, and that the environment is
-/// untouched wherever the binary would answer (`dotenv_changes_nothing`).
+/// What bun puts into `process.env` from the `.env` files is what
+/// `dotenv::additions` says, variable for variable. Generates some
+/// thousands of lines (keys, separators, quoted and unquoted values over
+/// several lines, `#`, `$NAME`, `${NAME}`, `${NAME:-default}` and `\$`, keys
+/// already set, set to nothing, or defined by an earlier file), spreads them
+/// over the eight files bun may load, starts bun 1.4.x beside each set with
+/// NODE_ENV or BUN_ENV unset, empty, "production", "test" or something
+/// else, adds one file for every byte that is not a key character (before a
+/// key, inside it, between it and its `=`, after its `:`), and requires the
+/// environment bun prints to be the one it was given plus the additions,
+/// exactly.
 #[test]
-fn dotenv_keys_cover_what_bun_loads() {
+fn dotenv_additions_are_what_bun_loads() {
+    use crate::dotenv;
+
     let mut random = Random(0x9e37_79b9_7f4a_7c15 ^ 0xdead_beef);
-    const KEYS: &[&str] = &["A", "B_1", "a.b", "x-y", "HOME", "PATH", "SET_X", "EMPTY_X", "export", "1", "_", "Q", "git_dir", "LD_X"];
+    const KEYS: &[&str] = &[
+        "A", "B_1", "a.b", "x-y", "HOME", "PATH", "SET_X", "EMPTY_X", "export", "1", "_", "Q", "git_dir", "LD_X", "NODE_ENV", "BUN_ENV", "a", "PWD",
+    ];
     const BETWEEN: &[&str] = &[
-        "=", "=", " = ", ": ", ":", " :", "\t=\t", " ", "==", ":\t", "\r=", "\n=", "\r\n=", "\x0b=", "\x0c =", " \n\t=", ":\n", "\n:\r",
+        "=", "=", "=", " = ", ": ", ":", " :", "\t=\t", " ", "==", ":\t", "\r=", "\n=", "\r\n=", "\x0b=", "\x0c =", " \n\t=", ":\n", "\n:\r",
     ];
     const VALUES: &[&str] = &[
         "1", "a b", "\"q\"", "'s'", "`b`", "\"multi\nline\"", "'multi\nC=3'", "$HOME", "${SET_X}", "x#y", "https://a.b/?c=d", "", "\"unterminated",
-        "\\\"", "\"a\" B=2", "'x' Z: 1", "\"a\\\"b\" Y=1", "x # C=1", "\"#\"", "é", "\"\\n\"", "`x\ny`D=1",
+        "\\\"", "\"a\" B=2", "'x' Z: 1", "\"a\\\"b\" Y=1", "x # C=1", "\"#\"", "é", "\"\\n\"", "`x\ny`D=1", "$A$B_1", "${A}-${Q}", "${NOPE:-d}",
+        "${EMPTY_X:-d}", "${NOPE:-${A:-z}}", "${NOPE:-$HOME/x}", "\\$A", "$", "$-x", "${", "${A", "${A}}", "${A:x}", "${A:-}", "\"$A\"", "'$A'", "`$A`",
+        "\"\\$A\"", "${a.b}", "$1", "\"x\r\ny\"", "'a\rb'", "\"\\r\\t\"", "  padded  ", "\t", "\"\"", "''", "a\\b", "${SET_X:-no}",
     ];
-    const BEFORE: &[&str] = &["", "", "  ", "export ", "\t", "# ", "export  ", "\u{feff}", "\x0b", "\x0c", "\r", "export\n"];
+    const BEFORE: &[&str] = &["", "", "", "  ", "export ", "\t", "# ", "export  ", "\x0b", "\x0c", "\r", "export\n", "\n"];
     const ENDS: &[&str] = &["\n", "\n", "\r\n", "\r", ""];
-    let mut contents: Vec<Vec<u8>> = (0..400)
-        .map(|_| {
-            (0..1 + random.below(4))
-                .map(|_| {
-                    let parts = [pick(&mut random, BEFORE), pick(&mut random, KEYS), pick(&mut random, BETWEEN), pick(&mut random, VALUES), pick(&mut random, ENDS)];
-                    parts.concat()
-                })
-                .collect::<String>()
-                .into_bytes()
-        })
-        .collect();
+    const FILES: &[&str] = &[
+        ".env", ".env.local", ".env.development", ".env.development.local", ".env.production", ".env.production.local", ".env.test", ".env.test.local",
+    ];
+    const MODES: &[(&str, Option<&str>)] = &[
+        ("NODE_ENV", None), ("NODE_ENV", None), ("NODE_ENV", Some("")), ("NODE_ENV", Some("production")), ("NODE_ENV", Some("test")),
+        ("NODE_ENV", Some("development")), ("NODE_ENV", Some("Production")), ("BUN_ENV", Some("test")), ("BUN_ENV", Some("production")),
+    ];
+    let line = |random: &mut Random| {
+        let parts = [pick(random, BEFORE), pick(random, KEYS), pick(random, BETWEEN), pick(random, VALUES), pick(random, ENDS)];
+        parts.concat().into_bytes()
+    };
+    // The files, and what is added to the environment.
+    type Set<'a> = (Vec<(&'a str, Vec<u8>)>, Vec<(String, String)>);
+    let mut sets: Vec<Set> = Vec::new();
+    for _ in 0..1400 {
+        let mut files = Vec::new();
+        for name in FILES {
+            if random.below(100) < 45 {
+                let content: Vec<u8> = (0..1 + random.below(6)).flat_map(|_| line(&mut random)).collect();
+                files.push((*name, content));
+            }
+        }
+        let (name, value) = MODES[random.below(MODES.len())];
+        let mut env = vec![("SET_X".to_string(), "1".to_string()), ("EMPTY_X".to_string(), String::new())];
+        if let Some(value) = value {
+            env.push((name.to_string(), value.to_string()));
+        }
+        sets.push((files, env));
+    }
     let key_byte = |byte: u8| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'.' | b'-');
     for byte in (0..=255u8).filter(|&byte| !key_byte(byte) && byte != b'=') {
         let mut content = Vec::new();
-        for shape in [&b"\x00BYTE_BEFORE=v\n"[..], b"BYTE_\x00INSIDE=v\n", b"BYTE_BETWEEN\x00=v\n", b"BYTE_BETWEEN2\x00\x00=v\n", b"BYTE_COLON:\x00v\n"] {
+        for shape in [&b"\x00BYTE_BEFORE=v\n"[..], b"BYTE_\x00INSIDE=v\n", b"BYTE_BETWEEN\x00=v\n", b"BYTE_BETWEEN2\x00\x00=v\n", b"BYTE_COLON:\x00v\n", b"BYTE_Q=\"\x00\"\n"] {
             content.extend(shape.iter().map(|&b| if b == 0 { byte } else { b }));
         }
-        contents.push(content);
+        sets.push((vec![(".env", content)], Vec::new()));
     }
-    // Files the binary answers beside, with keys that are all set already.
-    for text in ["HOME\r=/x\n", "PATH\n=/y\n", "SET_X\r\n=2\n", "export HOME\n=1\nPATH :\t2\n", "# A=1\n", "\n\r\n\t\n", "SET_X=$HOME\r\nHOME='a'\n"] {
-        contents.push(text.as_bytes().to_vec());
-    }
+    // A BOM, and names in other cases, which this file system tells apart.
+    sets.push((vec![(".env", b"\xef\xbb\xbfBOM=1\n".to_vec()), (".ENV", b"UPPER=1\n".to_vec()), (".Env.Local", b"MIXED=1\n".to_vec())], Vec::new()));
 
     let base = scratch("dotenv");
     let entry = base.join("entry").join("env.ts");
     std::fs::write(&entry, "process.stdout.write(JSON.stringify(process.env));\n").unwrap();
-    let mut dirs = vec![base.join("empty")];
-    std::fs::create_dir_all(&dirs[0]).unwrap();
-    for (i, content) in contents.iter().enumerate() {
+    let mut dirs = Vec::new();
+    for (i, (files, _)) in sets.iter().enumerate() {
         let dir = base.join(i.to_string());
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join(".env"), content).unwrap();
+        for (name, content) in files {
+            std::fs::write(dir.join(name), content).unwrap();
+        }
         dirs.push(dir);
     }
-    let given = [("SET_X", "1"), ("EMPTY_X", "")];
-    let answers = bun_in_each(&dirs, &entry, &base.join("home"), &given);
+    // What is not a file: a directory, a link to a file, a link to nothing.
+    let special = base.join("special");
+    std::fs::create_dir_all(special.join(".env.local")).unwrap();
+    std::fs::write(special.join("target"), "LINKED=1\nA=$LINKED\n").unwrap();
+    std::os::unix::fs::symlink("target", special.join(".env.development")).unwrap();
+    std::os::unix::fs::symlink("nothing", special.join(".env")).unwrap();
+    dirs.push(special);
+    sets.push((Vec::new(), Vec::new()));
+
+    let home = base.join("home");
+    let envs: Vec<_> = sets.iter().map(|(_, env)| env.clone()).collect();
+    let answers = bun_in_each_with(&dirs, &entry, &home, &envs);
+    let mut compared = (0, 0, 0);
+    for ((dir, (files, env)), (stdout, _)) in dirs.iter().zip(&sets).zip(&answers) {
+        let mut given: Vec<(String, String)> = vec![
+            ("PATH".into(), std::env::var("PATH").unwrap()),
+            ("HOME".into(), home.to_str().unwrap().into()),
+            ("TMPDIR".into(), home.to_str().unwrap().into()),
+        ];
+        given.extend(env.iter().cloned());
+        let Ok(added) = dotenv::additions(dir, &given, false) else {
+            compared.2 += 1;
+            continue;
+        };
+        let mut expected: Vec<(String, Json)> = given.into_iter().chain(added.iter().cloned()).map(|(name, value)| (name, Json::Str(value))).collect();
+        let mut printed = match json::parse(stdout, false) {
+            Some(Json::Obj(members)) => members,
+            _ => panic!("bun printed no environment: {stdout}"),
+        };
+        expected.sort_by(|a, b| a.0.cmp(&b.0));
+        printed.sort_by(|a, b| a.0.cmp(&b.0));
+        let shown: Vec<_> = files.iter().map(|(name, content)| format!("{name}: {:?}", String::from_utf8_lossy(content))).collect();
+        assert_eq!(printed, expected, "bun loaded something else from these files, with {env:?}:\n{}", shown.join("\n"));
+        compared.0 += 1;
+        compared.1 += added.len();
+    }
     std::fs::remove_dir_all(&base).unwrap();
-    let environment = |stdout: &str| match json::parse(stdout, false) {
-        Some(Json::Obj(members)) => members.into_iter().filter(|(name, _)| name != "PWD" && name != "OLDPWD").collect::<Vec<_>>(),
-        _ => panic!("bun printed no environment: {stdout}"),
-    };
-    let baseline = environment(&answers[0].0);
-    let set = |name: &[u8]| baseline.iter().any(|(key, value)| key.as_bytes() == name && !matches!(value, Json::Str(text) if text.is_empty()));
-    let (mut native, mut loaded) = (0, 0);
-    for (content, (stdout, _)) in contents.iter().zip(&answers[1..]) {
-        let after = environment(stdout);
-        let keys = runtime::dotenv_keys(content);
-        let shown = String::from_utf8_lossy(content);
-        for (name, _) in after.iter().filter(|member| !baseline.contains(member)) {
-            loaded += 1;
-            assert!(keys.contains(&name.as_bytes()), "bun loaded {name:?} from this .env, which dotenv_keys does not find:\n{shown:?}");
-        }
-        if runtime::dotenv_changes_nothing(content, set) {
-            native += 1;
-            assert_eq!(after, baseline, "the binary answers beside this .env, but bun changed the environment:\n{shown:?}");
+    println!("{} sets of .env files: {} compared, {} variables added, {} not reproduced", sets.len(), compared.0, compared.1, compared.2);
+    assert!(compared.0 >= 1300 && compared.1 >= 3000, "too little to compare: {compared:?}");
+}
+
+/// `node::win32::resolve` and `join` against bun's `path.win32`, on inputs
+/// made of drive letters, both separators, `.`, `..`, names and blanks.
+/// Where the Rust declines (drive-relative, UNC and device paths), the
+/// input is counted, not compared: the binary hands those back.
+#[test]
+fn win32_paths_resolve_as_bun_does() {
+    use crate::node::win32;
+
+    let mut random = Random(0x51f1_5eed);
+    const PIECES: &[&str] = &["C:", "c:", "D:", "\\", "/", "\\\\", ".", "..", "a", "B", "x y", "..a", "...", "\\?\\", "é", ":", "C", "\\.", "./", "a."];
+    const CWDS: &[&str] = &["C:\\", "C:\\Users\\u", "c:\\a\\b", "D:\\x y\\z", "C:\\a."];
+    let inputs: Vec<(String, String)> = (0..8000)
+        .map(|_| {
+            let cwd = pick(&mut random, CWDS).to_string();
+            let path: String = (0..random.below(6)).map(|_| pick(&mut random, PIECES)).collect();
+            (cwd, path)
+        })
+        .collect();
+    let list: Vec<String> = inputs.iter().map(|(cwd, path)| format!("[{},{}]", json::stringify_str(cwd), json::stringify_str(path))).collect();
+    let script = "const p=require('path').win32;const l=JSON.parse(require('fs').readFileSync(0,'utf8'));\
+        process.stdout.write(JSON.stringify(l.map(([c,x])=>{const r=p.resolve(c,x);return [r,p.join(r,'.codehost')]})))";
+    let mut child = Command::new("bun").args(["-e", script]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().expect("this test needs bun on PATH");
+    child.stdin.take().unwrap().write_all(format!("[{}]", list.join(",")).as_bytes()).unwrap();
+    let output = child.wait_with_output().unwrap();
+    let Some(Json::Arr(answers)) = json::parse(&String::from_utf8(output.stdout).unwrap(), false) else { panic!("bun printed no answers") };
+    let (mut compared, mut declined) = (0, 0);
+    for ((cwd, path), answer) in inputs.iter().zip(&answers) {
+        let expected = texts(answer);
+        match win32::resolve(cwd, path) {
+            Ok(resolved) => {
+                let joined = win32::join(&resolved, ".codehost");
+                assert_eq!(vec![Some(resolved), Some(joined)], expected, "path.win32.resolve({cwd:?}, {path:?})");
+                compared += 1;
+            }
+            Err(_) => declined += 1,
         }
     }
-    println!("{} .env files: bun loaded {loaded} variables, the binary answers beside {native}", contents.len());
-    assert!(loaded >= 300 && native >= 20, "too little to compare: {loaded} variables loaded, {native} files answered natively");
+    println!("{} win32 paths: {compared} compared, {declined} handed back", inputs.len());
+    assert!(compared >= 2500, "too little to compare: {compared}");
 }

@@ -6,11 +6,13 @@
 //! handed back to the JavaScript the package still ships, src/cli/index.ts,
 //! so nothing changes for users.
 //!
-//! Native, on Linux and macOS: `open --print`, `init`, the token check of
-//! `serve`, `dev` and `expose`, and `dev` registering with a live host
-//! daemon. Each of them works out its whole answer first (what it prints,
-//! what it writes), and declines (`HandBack`) before any of it shows. On
-//! Windows everything is handed back: none of it is compiled there.
+//! Native, on Linux, macOS and Windows: `open --print`, `init`, the token
+//! check of `serve`, `dev` and `expose`, and `dev` registering with a live
+//! host daemon; on Linux and macOS also `open` starting the browser. Each of
+//! them works out its whole answer first (what it prints, what it writes),
+//! and declines (`HandBack`) before any of it shows. They answer where bun
+//! would load `.env` files too: the binary loads them as bun does
+//! (rs/src/dotenv.rs).
 //!
 //! Updates (rustify docs/updates.md, level U4, as src/cli/self-update.ts):
 //! `update_check` starts the package's updates.mjs in the background when a
@@ -20,27 +22,18 @@
 
 mod js_fallback;
 
-#[cfg(unix)]
 mod args;
-#[cfg(unix)]
 mod commands;
-#[cfg(unix)]
+mod dotenv;
 mod git;
-#[cfg(unix)]
 mod js;
-#[cfg(unix)]
 mod json;
-#[cfg(unix)]
 mod node;
-#[cfg(unix)]
 mod repo;
-#[cfg(unix)]
 mod runtime;
-#[cfg(unix)]
 mod token;
 // rustify's updates template, as it is. Its `poll` (U2) is not used here:
 // the daemons are the JavaScript's, and watch with src/cli/self-update.ts.
-#[cfg(unix)]
 #[allow(dead_code)]
 mod update_check;
 
@@ -54,25 +47,25 @@ const JS_ENTRY: &str = "src/cli/index.ts";
 
 /// `CODEHOST_NO_NATIVE=1` hands every command back to the JavaScript: the way
 /// out for a user if a ported command misbehaves.
-#[cfg_attr(not(unix), allow(dead_code))]
 fn native() -> bool {
     std::env::var_os("CODEHOST_NO_NATIVE").is_none()
 }
 
 /// "Not mine": the invocation has to go to the JavaScript. Only ever
 /// returned before the first output and the first change.
-#[cfg(unix)]
 pub use js_fallback::HandBack;
 
 /// A change a command makes before it prints.
-#[cfg(unix)]
 pub enum Change {
     Mkdir(String),
     Write { path: String, content: String, executable: bool },
+    /// `spawn(name, [arg], { stdio: "ignore", detached: true }).unref()`:
+    /// started in a session of its own, not waited for.
+    #[cfg_attr(not(unix), allow(dead_code))]
+    Start { program: std::path::PathBuf, name: &'static str, arg: String },
 }
 
 /// Everything a ported command does, worked out before any of it is done.
-#[cfg(unix)]
 #[derive(Default)]
 pub struct Answer {
     pub changes: Vec<Change>,
@@ -81,7 +74,6 @@ pub struct Answer {
     pub code: i32,
 }
 
-#[cfg(unix)]
 impl Answer {
     pub fn out(stdout: String) -> Answer {
         Answer { stdout, ..Answer::default() }
@@ -90,7 +82,6 @@ impl Answer {
 
 /// The update check: level U4 (`auto`), as src/cli/self-update.ts has it.
 /// `CODEHOST_UPDATES=off|notify|auto` picks another.
-#[cfg(unix)]
 fn update_config() -> update_check::Config<'static> {
     update_check::Config {
         tool: "codehost",
@@ -104,7 +95,6 @@ fn update_config() -> update_check::Config<'static> {
 
 /// `CODEHOST_NO_SELF_UPDATE=1`, the switch of earlier releases, is
 /// `CODEHOST_UPDATES=off`.
-#[cfg(unix)]
 fn updates_off() -> bool {
     std::env::var_os("CODEHOST_NO_SELF_UPDATE").is_some_and(|value| value == "1")
 }
@@ -112,24 +102,14 @@ fn updates_off() -> bool {
 fn main() {
     // Arguments that are not valid UTF-8 are for the JavaScript to deal with.
     let args: Option<Vec<String>> = std::env::args_os().skip(1).map(|arg| arg.into_string().ok()).collect();
-    #[cfg(unix)]
-    {
+    if let (Some(args), true) = (&args, native()) {
         let config = update_config();
         // `upgrade`, spelt as yargs takes it, may be answered here; anything
         // else after the program goes on below.
-        if let (Some(args), true) = (&args, native()) {
-            if args.first().is_some_and(|first| first == "upgrade") {
-                upgrade(&config, &args[1..]);
-            }
+        if args.first().is_some_and(|first| first == "upgrade") {
+            upgrade(&config, &args[1..]);
         }
-        // Before anything is answered or handed back. Not for `upgrade` (as
-        // the JavaScript reads it, `update_check::is_upgrade`): it checks for
-        // itself, and a background check at level auto would install beside it.
-        let upgrading = args.as_ref().is_some_and(|args| update_check::is_upgrade(args));
-        let updates = (!upgrading && !updates_off()).then(|| update_check::start(&config));
-        if let (Some(args), true) = (&args, native()) {
-            answer(args, updates);
-        }
+        answer(&config, args);
     }
     drop(args);
     js_fallback::run(JS_ENTRY)
@@ -139,32 +119,40 @@ fn main() {
 /// invocation to be handed back. A panic before anything has been done is a
 /// hand-back too (`js_fallback::attempt`): a bug in a ported command must
 /// not cost the user their command.
-#[cfg(unix)]
-fn answer(args: &[String], updates: Option<update_check::Updates>) {
-    let outcome = js_fallback::attempt(|| {
-        let command = commands::recognise(args).ok_or(HandBack)?;
-        let machine = runtime::machine()?;
-        command.run(&machine)
-    });
-    if let Some(answer) = outcome {
-        finish(answer, updates);
+///
+/// The update check starts once the environment is the JavaScript's (the
+/// `.env` files applied, `runtime::startup`), so that it is switched on and
+/// off by what switches the JavaScript's. Not for `upgrade` (as the
+/// JavaScript reads it, `update_check::is_upgrade`): it checks for itself,
+/// and a background check at level auto would install beside it. An
+/// invocation handed back before that gets its check from src/cli/index.ts,
+/// as in the TypeScript.
+fn answer(config: &update_check::Config, args: &[String]) {
+    let Some((command, machine)) = js_fallback::attempt(|| Ok((commands::recognise(args).ok_or(HandBack)?, runtime::startup()?))) else {
+        return;
+    };
+    let upgrading = update_check::is_upgrade(args);
+    let updates = (!upgrading && !updates_off()).then(|| update_check::start(config));
+    match js_fallback::attempt(|| command.run(&machine)) {
+        Some(answer) => finish(answer, updates),
+        None => machine.undo(),
     }
 }
 
 /// `upgrade [--check] [--to <version>]`, answered by running the package's
 /// updates.mjs with node or bun (`update_check::upgrade`), as the
-/// JavaScript's `upgrade` command does, and the process ends with its exit
-/// code. Returns, for the invocation to be handed back, for anything else
-/// after `upgrade` (`--help`, what yargs rejects), and on a machine where
-/// the JavaScript would not see what the binary sees (`runtime::machine`: a
-/// `.env` that bun would load, a bunfig.toml, …).
-#[cfg(unix)]
+/// JavaScript's `upgrade` command does, with the environment the
+/// JavaScript's has (the `.env` files applied), and the process ends with
+/// its exit code. Returns, for the invocation to be handed back, for
+/// anything else after `upgrade` (`--help`, what yargs rejects), and on a
+/// machine where the JavaScript would not see what the binary sees
+/// (`runtime::startup`: a bunfig.toml, a `.env` that sets BUN_OPTIONS, …).
 fn upgrade(config: &update_check::Config, args: &[String]) {
     let mine = js_fallback::attempt(|| {
         if !plain_upgrade(args) {
             return Err(HandBack);
         }
-        runtime::machine().map(drop)
+        runtime::startup()
     });
     if mine.is_some() {
         std::process::exit(update_check::upgrade(config, args));
@@ -173,7 +161,6 @@ fn upgrade(config: &update_check::Config, args: &[String]) {
 
 /// `--check`, `--to <version>` and `--to=<version>`, each at most once:
 /// what updates.mjs reads, in spellings that yargs reads the same way.
-#[cfg(unix)]
 fn plain_upgrade(args: &[String]) -> bool {
     let (mut check, mut to) = (false, false);
     let mut rest = args.iter();
@@ -199,7 +186,6 @@ fn plain_upgrade(args: &[String]) -> bool {
 /// be made nothing has happened yet, and the invocation still goes back;
 /// after that there is no way back. The update notice, if there is one,
 /// comes last: on stderr, at a terminal, after the command's own output.
-#[cfg(unix)]
 fn finish(answer: Answer, updates: Option<update_check::Updates>) {
     use std::io::Write as _;
 
@@ -209,8 +195,10 @@ fn finish(answer: Answer, updates: Option<update_check::Updates>) {
             if !changed {
                 return;
             }
+            // Never the opener's argument: the URL may hold the token.
             let path = match change {
-                Change::Mkdir(path) | Change::Write { path, .. } => path,
+                Change::Mkdir(path) | Change::Write { path, .. } => path.clone(),
+                Change::Start { program, .. } => program.display().to_string(),
             };
             eprintln!(
                 "[codehost] could not write {path}: {err}. Nothing more was done; run the command again with CODEHOST_NO_NATIVE=1 for the JavaScript's own report."
@@ -230,10 +218,8 @@ fn finish(answer: Answer, updates: Option<update_check::Updates>) {
     std::process::exit(answer.code)
 }
 
-#[cfg(unix)]
 fn make(change: &Change, changed: &mut bool) -> std::io::Result<()> {
     use std::io::Write as _;
-    use std::os::unix::fs::PermissionsExt as _;
 
     match change {
         // mkdirSync: mode 0777 less the umask.
@@ -248,15 +234,51 @@ fn make(change: &Change, changed: &mut bool) -> std::io::Result<()> {
             *changed = true;
             file.write_all(content.as_bytes())?;
             drop(file);
+            // On Windows chmodSync can only clear the read-only flag, which a
+            // new file does not have.
+            #[cfg(unix)]
             if *executable {
+                use std::os::unix::fs::PermissionsExt as _;
                 let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755));
             }
+            #[cfg(not(unix))]
+            let _ = executable;
+        }
+        Change::Start { program, name, arg } => {
+            start(program, name, arg)?;
+            *changed = true;
         }
     }
     Ok(())
 }
 
-#[cfg(all(unix, test))]
+#[cfg(unix)]
+fn start(program: &std::path::Path, name: &str, arg: &str) -> std::io::Result<()> {
+    use std::os::unix::process::CommandExt as _;
+    use std::process::{Command, Stdio};
+
+    extern "C" {
+        fn setsid() -> i32;
+    }
+    let mut command = Command::new(program);
+    command.arg0(name).arg(arg).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    // SAFETY: setsid is async-signal-safe, and nothing else runs between
+    // fork and exec.
+    unsafe {
+        command.pre_exec(|| {
+            setsid();
+            Ok(())
+        });
+    }
+    command.spawn().map(drop)
+}
+
+#[cfg(not(unix))]
+fn start(_program: &std::path::Path, _name: &str, _arg: &str) -> std::io::Result<()> {
+    Err(std::io::ErrorKind::Unsupported.into())
+}
+
+#[cfg(test)]
 mod tests {
     use super::plain_upgrade;
 

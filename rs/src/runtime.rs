@@ -1,27 +1,34 @@
 //! Whether this machine is one on which the JavaScript would do exactly what
-//! the ported commands do, decided before anything is printed or changed.
+//! the ported commands do, decided once, before anything is printed or
+//! changed (`startup`).
 //!
 //! "The JavaScript" is `bun src/cli/index.ts`, and before its first line:
 //!
 //! - bun takes options and switches from variables named for it, Node and the
 //!   libraries inside it (BUN_*, NODE_*, MIMALLOC_*, ICU_*), and the dynamic
 //!   loader that starts bun (a glibc or musl program, where this binary is
-//!   static) reads LD_* (LD_PRELOAD, LD_LIBRARY_PATH, LD_DEBUG, …): any of
-//!   them, except BUN_INSTALL, which bun's installer puts in every profile,
-//!   hands back;
+//!   static on Linux) reads LD_* (LD_PRELOAD, LD_LIBRARY_PATH, LD_DEBUG, …):
+//!   any of them hands back, except BUN_INSTALL, which bun's installer puts
+//!   in every profile, and NODE_ENV, which only chooses the `.env` files (see
+//!   below) and the package conditions `production` and `development`, which
+//!   nothing the CLI loads has;
 //! - bun reads `bunfig.toml` in the current directory (not in the
 //!   directories above it): hands back. bun 1.4.0 ignores ~/.bunfig.toml and
 //!   $XDG_CONFIG_HOME/.bunfig.toml when it runs a file, but those hand back
 //!   too, which costs nothing;
-//! - bun loads `.env` files of the current directory (only there) into the
-//!   environment, without overriding a variable that is set, and every
-//!   program the JavaScript starts inherits them: `git` reads not only GIT_*
-//!   but LD_*, SUDO_UID, HOME, XDG_*, LANG and more. So a `.env` file that
-//!   may define a variable that is not already set (and not empty) hands back
-//!   (`dotenv_keys` finds every name bun could take for a key, and more);
-//!   one whose every key is set already changes nothing. A file that
-//!   mentions GIT_, XDG_, BUN, NODE, ICU or COLOR anywhere, in any case,
-//!   hands back as well;
+//! - bun loads the `.env` files of the current directory into
+//!   `process.env`, and every program the JavaScript starts inherits them:
+//!   git reads not only GIT_* but LD_*, SUDO_UID, HOME, XDG_*, LANG and more,
+//!   and the update check reads CI, NODE_ENV and CODEHOST_UPDATES.
+//!   `dotenv::additions` works out exactly what bun adds, and `startup` puts
+//!   it into this process's own environment, so that the binary reads what
+//!   the JavaScript reads and its programs inherit what the JavaScript's
+//!   inherit; `Machine::undo` takes it out again before a hand-back, so that
+//!   bun loads the files itself, as before. What bun's runtime itself reads
+//!   once the files are loaded (BUN_*, NODE_* but NODE_ENV, MIMALLOC_*,
+//!   ICU_*), and the variable that tells this binary where its package is,
+//!   hand back when a file would add them. Colours are not among them: bun
+//!   decides those before it loads the files;
 //! - bun reads package.json, tsconfig.json and jsconfig.json in the current
 //!   directory and every directory above it, and writes to standard error
 //!   what it does not like in them: a syntax error, a key given twice, a
@@ -42,40 +49,49 @@
 //!   `require` finds it, or the invocation goes back. (A file that is there
 //!   but cannot be loaded, such as a glibc build on a musl system, is not
 //!   detected: there the TypeScript fails at every command.)
+//! - on Windows, src/cli/tempenv.ts expands a TEMP or TMP that still holds a
+//!   `%VAR%`, or replaces it and creates a directory: a TEMP or TMP with a
+//!   `%` (after the `.env` files) hands back.
 //!
 //! bun keeps the environment as text: a variable whose name or value is not
-//! UTF-8 reaches the git it starts changed or not at all, so any such
-//! variable hands back.
+//! UTF-8 (on Windows, not UTF-16 text) reaches the git it starts changed or
+//! not at all, so any such variable hands back; so does a name given twice.
 //!
 //! The program's own files are `path.join(os.homedir(), ".codehost", …)`:
-//! HOME as it is, with `..` resolved by the text. A HOME that is unset or
-//! empty (`os.homedir()` then asks the user database) or has a `..`
-//! component (the system would resolve it through the directories) hands
-//! back.
+//! HOME on Linux and macOS, USERPROFILE on Windows, as it is, with `..`
+//! resolved by the text. One that is unset or empty (`os.homedir()` then
+//! asks the system) or has a `..` component (the system would resolve it
+//! through the directories) hands back, and on Windows one that does not
+//! start with a drive (`C:\`).
 //!
 //! And while it runs, bun prints `console.error` in red when standard output
 //! or standard error is a terminal, or FORCE_COLOR is set. A command that
 //! would write to standard error then hands back (`Machine::plain_stderr`).
+//! On Windows a character device that is not a console (NUL) counts as a
+//! terminal here, since whether bun takes it for one was not measured.
 //!
-//! Only on Linux and macOS is anything answered natively, the two systems
-//! the parity cases run on with the binary answering; on Windows the cases
-//! run too, and show that everything is handed back there.
+//! Linux, macOS and Windows are the systems the parity cases run on with the
+//! binary answering; on any other the binary hands everything back.
 
+use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::fs;
-use std::io::{ErrorKind, IsTerminal};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use crate::json::{self, Json};
-use crate::HandBack;
+use crate::{dotenv, node, HandBack};
 
 pub struct Machine {
-    /// `os.homedir()`: $HOME.
+    /// `os.homedir()`: HOME, or USERPROFILE on Windows.
     pub home: String,
     /// `process.cwd()`
     pub cwd: String,
     /// Whether `console.error` would be coloured.
     coloured_stderr: bool,
+    /// What bun would have added from the `.env` files, now in this
+    /// process's environment.
+    added: Vec<String>,
 }
 
 impl Machine {
@@ -93,41 +109,39 @@ impl Machine {
     pub fn state_file(&self, name: &str) -> PathBuf {
         Path::new(&self.home).join(".codehost").join(name)
     }
+
+    /// The environment as this process was given it again, for a hand-back:
+    /// the JavaScript's bun then loads the `.env` files itself.
+    pub fn undo(&self) {
+        for name in &self.added {
+            std::env::remove_var(name);
+        }
+    }
 }
 
 /// Variables bun, Node's compatibility layer, the allocator, ICU or the
 /// dynamic loader that starts bun read for themselves.
-fn for_the_runtime(name: &OsStr) -> bool {
-    let name = name.to_string_lossy().to_ascii_uppercase();
-    name != "BUN_INSTALL" && ["BUN_", "NODE_", "MIMALLOC_", "ICU_", "LD_"].iter().any(|start| name.starts_with(start))
+fn for_the_runtime(name: &str) -> bool {
+    let name = name.to_ascii_uppercase();
+    name != "BUN_INSTALL" && name != "NODE_ENV" && ["BUN_", "NODE_", "MIMALLOC_", "ICU_", "LD_"].iter().any(|start| name.starts_with(start))
 }
 
-/// bun's `process.env` holds text, and the programs the JavaScript starts get
-/// that text back: a value that is not UTF-8 reaches git with U+FFFD in
-/// place of its bytes, a variable whose name is not UTF-8 not at all (bun
-/// 1.4.0). git reads many variables (XDG_CONFIG_HOME, GIT_*, HOME, …), and
-/// the binary passes them on as they are, so any such variable hands back.
-fn text(name_or_value: &OsStr) -> bool {
-    name_or_value.to_str().is_some()
+/// What a `.env` file may not add: what bun's runtime reads for itself once
+/// the files are loaded, and the variable that tells this binary where its
+/// package is.
+fn not_from_dotenv(name: &str) -> bool {
+    let upper = name.to_ascii_uppercase();
+    (upper != "NODE_ENV" && ["BUN_", "NODE_", "MIMALLOC_", "ICU_"].iter().any(|start| upper.starts_with(start)))
+        || upper == crate::js_fallback::ROOT_ENV
 }
 
-/// Every file bun may load from the current directory, under any NODE_ENV.
-const DOTENV_FILES: [&str; 8] = [
-    ".env",
-    ".env.local",
-    ".env.development",
-    ".env.development.local",
-    ".env.production",
-    ".env.production.local",
-    ".env.test",
-    ".env.test.local",
-];
-
-/// What a `.env` file must not mention, in any case.
-const DOTENV_NAMES: [&[u8]; 6] = [b"GIT_", b"XDG_", b"BUN", b"NODE", b"ICU", b"COLOR"];
-
-fn mentions(content: &[u8], name: &[u8]) -> bool {
-    content.windows(name.len()).any(|window| window.eq_ignore_ascii_case(name))
+/// Names as the environment compares them.
+fn folded(name: &str) -> String {
+    if cfg!(windows) {
+        name.to_ascii_uppercase()
+    } else {
+        name.to_string()
+    }
 }
 
 fn absent(path: &Path) -> Result<(), HandBack> {
@@ -151,67 +165,108 @@ fn read_if_there(path: &Path) -> Result<Option<Vec<u8>>, HandBack> {
     }
 }
 
-/// A character bun takes into the key of a `.env` line.
-fn key_byte(byte: u8) -> bool {
-    byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'.' | b'-')
+/// `C:\…` or `C:/…`: a path that names its drive and starts at its root.
+fn drive_absolute(path: &str) -> bool {
+    let bytes = path.as_bytes();
+    bytes.len() >= 3 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && matches!(bytes[2], b'\\' | b'/')
 }
 
-/// What bun's `.env` parser skips between a key and its `=`: space, tab,
-/// vertical tab, form feed, and line ends too (bun 1.4.0 takes `KEY\r=1`
-/// and `KEY\n=1` for KEY; tried for every byte).
-fn dotenv_blank(byte: u8) -> bool {
-    matches!(byte, b' ' | b'\t' | b'\n' | b'\x0b' | b'\x0c' | b'\r')
+/// Whether a directory of PATH is one both runtimes look a program up in
+/// alike: an absolute one. On Windows any: git is looked up there with
+/// bun's own rules (git.rs), each `;`-separated piece taken as it is.
+fn plain_path_entry(dir: &str) -> bool {
+    cfg!(windows) || dir.starts_with('/')
 }
 
-/// Every name bun's `.env` parser could take for a key in `content`, and
-/// more. bun reads a key as the longest run of `[A-Za-z0-9_.-]` where a line
-/// starts (after blanks, and after `export `), or after a quoted value, and
-/// takes it when blanks (`dotenv_blank`, line ends included) and then `=`,
-/// or `:` and a blank, follow. Wherever it starts, nothing before it is a
-/// key character. So every such run in the file that is followed by blanks
-/// and `=` or `:` is taken here, wherever it is, inside values and comments
-/// too: a name too many only hands back.
-pub fn dotenv_keys(content: &[u8]) -> Vec<&[u8]> {
-    let mut keys = Vec::new();
-    let mut at = 0;
-    while at < content.len() {
-        if !key_byte(content[at]) {
-            at += 1;
+/// The package's directory with links resolved, as bun loads the entry from
+/// it; on Windows without the `\\?\` that canonicalize puts in front.
+fn real_path(path: &Path) -> Result<PathBuf, HandBack> {
+    let real = fs::canonicalize(path).map_err(|_| HandBack)?;
+    if cfg!(windows) {
+        let text = real.to_str().ok_or(HandBack)?;
+        let plain = text.strip_prefix(r"\\?\").filter(|rest| drive_absolute(rest)).ok_or(HandBack)?;
+        return Ok(PathBuf::from(plain));
+    }
+    Ok(real)
+}
+
+pub fn startup() -> Result<Machine, HandBack> {
+    if cfg!(not(any(target_os = "linux", target_os = "macos", windows))) {
+        return Err(HandBack);
+    }
+    // The environment, as text, each name once; Windows' `=C:` entries,
+    // which bun leaves out, left out.
+    let mut env: Vec<(String, String)> = Vec::new();
+    let mut seen = HashSet::new();
+    for (name, value) in std::env::vars_os() {
+        let (Ok(name), Ok(value)) = (name.into_string(), value.into_string()) else { return Err(HandBack) };
+        if name.starts_with('=') && cfg!(windows) {
             continue;
         }
-        let start = at;
-        while at < content.len() && key_byte(content[at]) {
-            at += 1;
+        if for_the_runtime(&name) || !seen.insert(folded(&name)) {
+            return Err(HandBack);
         }
-        let mut next = at;
-        while next < content.len() && dotenv_blank(content[next]) {
-            next += 1;
-        }
-        if matches!(content.get(next), Some(b'=' | b':')) {
-            keys.push(&content[start..at]);
+        env.push((name, value));
+    }
+    let var = |name: &str| env.iter().find(|(key, _)| folded(key) == folded(name)).map(|(_, value)| value.clone());
+
+    let package_root = crate::js_fallback::package_root().ok_or(HandBack)?;
+    let real_root = real_path(&package_root)?;
+    if !loadable(&package_root) || !loadable(&real_root) || !datachannel_addon(&real_root) {
+        return Err(HandBack);
+    }
+    // Without it, `os.homedir()` asks the system.
+    let home = var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).filter(|home| !home.is_empty()).ok_or(HandBack)?;
+    if !home_names_the_same_files(&home) || (cfg!(windows) && !drive_absolute(&home)) {
+        return Err(HandBack);
+    }
+    // `git` is looked up in PATH; a relative entry is looked up from the
+    // current directory, which the two runtimes need not do alike.
+    let path = var("PATH").ok_or(HandBack)?;
+    if path.split(':').any(|dir| !plain_path_entry(dir)) {
+        return Err(HandBack);
+    }
+    let cwd = std::env::current_dir().map_err(|_| HandBack)?;
+    let cwd_text = cwd.to_str().ok_or(HandBack)?.to_string();
+    if cfg!(windows) && !drive_absolute(&cwd_text) {
+        return Err(HandBack);
+    }
+
+    absent(&cwd.join("bunfig.toml"))?;
+    absent(&Path::new(&home).join(".bunfig.toml"))?;
+    if let Some(config) = var("XDG_CONFIG_HOME") {
+        absent(&Path::new(&config).join(".bunfig.toml"))?;
+    }
+    for dir in cwd.ancestors() {
+        for name in ["package.json", "tsconfig.json", "jsconfig.json"] {
+            if let Some(content) = read_if_there(&dir.join(name))? {
+                if !plain_project_file(name, &content) {
+                    return Err(HandBack);
+                }
+            }
         }
     }
-    keys
-}
 
-/// Whether the variable is set to something, so that bun keeps it as it is.
-fn set(name: &[u8]) -> bool {
-    use std::os::unix::ffi::OsStrExt as _;
-    std::env::var_os(OsStr::from_bytes(name)).is_some_and(|value| !value.is_empty())
-}
-
-/// Whether bun, loading `content` from a `.env` file, leaves the environment
-/// as it is: every key it could define is `set` already, and the file
-/// mentions none of `DOTENV_NAMES`.
-pub fn dotenv_changes_nothing(content: &[u8], set: impl Fn(&[u8]) -> bool) -> bool {
-    !DOTENV_NAMES.iter().any(|name| mentions(content, name)) && dotenv_keys(content).into_iter().all(set)
-}
-
-fn harmless_dotenv(path: &Path) -> Result<(), HandBack> {
-    match read_if_there(path)? {
-        Some(content) if !dotenv_changes_nothing(&content, set) => Err(HandBack),
-        _ => Ok(()),
+    let added = dotenv::additions(&cwd, &env, cfg!(windows))?;
+    if added.iter().any(|(name, _)| not_from_dotenv(name)) {
+        return Err(HandBack);
     }
+    if cfg!(windows) {
+        for name in ["TEMP", "TMP"] {
+            let value = var(name).or_else(|| added.iter().find(|(key, _)| folded(key) == name).map(|(_, value)| value.clone()));
+            if value.is_some_and(|value| value.contains('%')) {
+                return Err(HandBack);
+            }
+        }
+    }
+
+    let coloured_stderr = node::terminal_like(&std::io::stdout()) || node::terminal_like(&std::io::stderr()) || var("FORCE_COLOR").is_some();
+    // Nothing has looked at the environment from another thread yet: the
+    // update check starts after this.
+    for (name, value) in &added {
+        std::env::set_var(name, value);
+    }
+    Ok(Machine { home, cwd: cwd_text, coloured_stderr, added: added.into_iter().map(|(name, _)| name).collect() })
 }
 
 /// `exports`/`imports` targets: a path, or conditions (no key starting with
@@ -329,61 +384,15 @@ fn home_names_the_same_files(home: &str) -> bool {
     !home.split('/').any(|part| part == "..")
 }
 
-/// bun cannot load a program from a path with `?` or `\` in it (it takes the
-/// one for a query and the other for a `/`).
+/// bun cannot load a program from a path with `?` or, on Linux and macOS,
+/// `\` in it (it takes the one for a query and the other for a `/`).
 fn loadable(path: &Path) -> bool {
-    !path.to_string_lossy().contains(['?', '\\'])
-}
-
-pub fn machine() -> Result<Machine, HandBack> {
-    // Compared on Linux and macOS only: any other Unix goes back. (On
-    // Windows nothing of this is compiled.)
-    if cfg!(not(any(target_os = "linux", target_os = "macos"))) {
-        return Err(HandBack);
+    let text = path.to_string_lossy();
+    if cfg!(windows) {
+        !text.contains('?')
+    } else {
+        !text.contains(['?', '\\'])
     }
-    if std::env::vars_os().any(|(name, value)| for_the_runtime(&name) || !text(&name) || !text(&value)) {
-        return Err(HandBack);
-    }
-    let package_root = crate::js_fallback::package_root().ok_or(HandBack)?;
-    let real_root = fs::canonicalize(&package_root).map_err(|_| HandBack)?;
-    if !loadable(&package_root) || !loadable(&real_root) || !datachannel_addon(&real_root) {
-        return Err(HandBack);
-    }
-    // Without HOME, `os.homedir()` asks the system's user database.
-    let home = std::env::var("HOME").ok().filter(|home| !home.is_empty()).ok_or(HandBack)?;
-    if !home_names_the_same_files(&home) {
-        return Err(HandBack);
-    }
-    // `git` is looked up in PATH; an empty or relative entry is looked up
-    // from the current directory, which the two runtimes need not do alike.
-    let path = std::env::var("PATH").map_err(|_| HandBack)?;
-    if path.split(':').any(|dir| !dir.starts_with('/')) {
-        return Err(HandBack);
-    }
-    let cwd = std::env::current_dir().map_err(|_| HandBack)?;
-    let cwd_text = cwd.to_str().ok_or(HandBack)?.to_string();
-
-    absent(&cwd.join("bunfig.toml"))?;
-    absent(&Path::new(&home).join(".bunfig.toml"))?;
-    if let Some(config) = std::env::var_os("XDG_CONFIG_HOME") {
-        absent(&Path::new(&config).join(".bunfig.toml"))?;
-    }
-    for name in DOTENV_FILES {
-        harmless_dotenv(&cwd.join(name))?;
-    }
-    for dir in cwd.ancestors() {
-        for name in ["package.json", "tsconfig.json", "jsconfig.json"] {
-            if let Some(content) = read_if_there(&dir.join(name))? {
-                if !plain_project_file(name, &content) {
-                    return Err(HandBack);
-                }
-            }
-        }
-    }
-
-    let terminal = std::io::stdout().is_terminal() || std::io::stderr().is_terminal();
-    let coloured_stderr = terminal || std::env::var_os("FORCE_COLOR").is_some();
-    Ok(Machine { home, cwd: cwd_text, coloured_stderr })
 }
 
 #[cfg(test)]
@@ -454,18 +463,6 @@ mod tests {
     }
 
     #[test]
-    fn every_name_bun_could_take_for_a_key() {
-        let keys = |text: &str| dotenv_keys(text.as_bytes()).into_iter().map(|key| String::from_utf8_lossy(key).into_owned()).collect::<Vec<_>>();
-        assert_eq!(keys("A=1\n  export B = 2\r\nC: 3\n# D=4\nE=\"x\" F=5\n"), ["A", "B", "C", "D", "E", "F"]);
-        assert_eq!(keys("URL=https://x.dev/?a=b\n"), ["URL", "https", "a"]);
-        assert_eq!(keys("a.b-c_d=1\téx=2"), ["a.b-c_d", "x"]);
-        assert!(keys("# only a comment\n\n   \nexport\n").is_empty());
-        // bun 1.4.0 takes A, B, C and D for keys here: line ends count as
-        // blanks between a key and its `=`.
-        assert_eq!(keys("A\r=1\nB\n=2\nC\r\n=3\nD\x0b\x0c =4\n"), ["A", "B", "C", "D"]);
-    }
-
-    #[test]
     fn homes_that_name_the_same_files_as_path_join() {
         for home in ["/root", "/tmp/", "//x", "/./h/", "h", "./h", "/a..b/c.", "/...", " "] {
             assert!(home_names_the_same_files(home), "{home}");
@@ -477,11 +474,17 @@ mod tests {
 
     #[test]
     fn variables_for_the_runtime() {
-        for name in ["BUN_OPTIONS", "NODE_ENV", "node_options", "MIMALLOC_VERBOSE", "ICU_DATA", "BUN_INSTALL_CACHE_DIR", "LD_PRELOAD", "LD_LIBRARY_PATH", "LD_DEBUG"] {
-            assert!(for_the_runtime(OsStr::new(name)), "{name}");
+        for name in ["BUN_OPTIONS", "BUN_ENV", "node_options", "NODE_DEBUG", "MIMALLOC_VERBOSE", "ICU_DATA", "BUN_INSTALL_CACHE_DIR", "LD_PRELOAD", "LD_LIBRARY_PATH", "LD_DEBUG"] {
+            assert!(for_the_runtime(name), "{name}");
         }
-        for name in ["BUN_INSTALL", "HOME", "NODENV_ROOT", "BUNDLE_PATH", "CODEHOST_NO_NATIVE", "OLDPWD"] {
-            assert!(!for_the_runtime(OsStr::new(name)), "{name}");
+        for name in ["BUN_INSTALL", "NODE_ENV", "HOME", "NODENV_ROOT", "BUNDLE_PATH", "CODEHOST_NO_NATIVE", "OLDPWD"] {
+            assert!(!for_the_runtime(name), "{name}");
+        }
+        for name in ["BUN_INSTALL", "BUN_ENV", "NODE_OPTIONS", "node_tls_reject_unauthorized", "MIMALLOC_SHOW_STATS", "ICU_DATA", "CODEHOST_PACKAGE_ROOT"] {
+            assert!(not_from_dotenv(name), "{name}");
+        }
+        for name in ["NODE_ENV", "LD_PRELOAD", "GIT_DIR", "XDG_CONFIG_HOME", "CODEHOST_UPDATES", "CODEHOST_NO_NATIVE", "CI", "FORCE_COLOR", "HOME"] {
+            assert!(!not_from_dotenv(name), "{name}");
         }
     }
 }
