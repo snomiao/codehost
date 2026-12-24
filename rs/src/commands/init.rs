@@ -68,13 +68,13 @@ fn overwritable(path: &str) -> bool {
 }
 
 impl Init {
-    #[cfg(test)]
+    #[cfg(all(unix, test))]
     pub fn describe(&self) -> String {
         ["init".to_string(), self.dir.clone(), self.force.to_string()].join("\u{1}")
     }
 
     pub fn run(&self, machine: &Machine) -> Result<Answer, HandBack> {
-        let dir = node::resolve(&machine.cwd, &self.dir);
+        let dir = node::resolve(&machine.cwd, &self.dir)?;
         let codehost = node::join(&dir, ".codehost");
         let mut changes: Vec<Change> = directories_to_make(&codehost)?.into_iter().map(Change::Mkdir).collect();
         let creates_dir = !changes.is_empty();

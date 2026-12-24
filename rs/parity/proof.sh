@@ -7,7 +7,7 @@
 # install script fetches its prebuilt addon, which every command loads). The
 # CI workflow runs this against the binary it has just built, on Linux,
 # macOS and Windows (its parity-platforms), in bash; on Windows that is Git
-# for Windows' bash, where the binary hands every case back.
+# for Windows' bash.
 #
 #   1. rs/parity.json is what rs/parity.gen.mjs writes;
 #   2. every case, TypeScript (`bun src/cli/index.ts`) against the binary,
@@ -16,20 +16,20 @@
 #      (rs/parity/terminal.py): there bun prints console.error in red, and
 #      the binary hands back what writes to standard error. The hand-back
 #      check below is not repeated on a terminal, where those cases go back.
-#      Not on Windows, which has no pseudo-terminal for python's pty (and
-#      where the binary answers nothing natively, on a terminal or not);
+#      Not on Windows, which has no pseudo-terminal for python's pty;
 #   3. the binary alone against the runner's stand-in package, which fails
 #      unless exactly the cases marked "handback" for this system reach the
 #      JavaScript. The binary hands back when node-datachannel's addon is
 #      not where `require` would find it, so a stub of that package is put
 #      in the directory the runner makes its stand-in in (its temp
 #      directory);
-#   4. `cargo test`: the unit tests, the comparison of the helpers with the
-#      TypeScript's own functions run by bun, and of what the binary takes
-#      for a quiet project file or a harmless .env with what bun does beside
-#      some hundreds of generated ones (rs/src/compare.rs; on Windows, where
-#      none of it is compiled, only the hand-back helper's tests). This
-#      builds the crate again from the same sources and Cargo.lock.
+#   4. `cargo test`: the unit tests, and the comparisons with bun
+#      (rs/src/compare.rs): the helpers against the TypeScript's own
+#      functions, what the binary takes for a quiet project file, what it
+#      loads from some thousand generated sets of .env files, and the
+#      win32 paths against path.win32 (on Windows only the unit tests: the
+#      comparisons start bun with POSIX paths). This builds the crate again
+#      from the same sources and Cargo.lock.
 #
 # Each run gets a temp directory of its own, removed afterwards.
 set -u

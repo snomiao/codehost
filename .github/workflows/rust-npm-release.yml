@@ -68,10 +68,11 @@ jobs:
       # terminal, checks which cases the binary answered itself on this
       # system (the cases' "handback" and "skip" say it per system), and runs
       # `cargo test` (which compares the helpers with the TypeScript's own
-      # functions under bun, where they are compiled). The binary answers on
-      # Linux and macOS and hands every case back on Windows, which the
-      # win32-x64 run shows. No case reaches the network, a process manager
-      # or a browser, and none reads the real home directory. bun.lock is not
+      # functions under bun). The binary answers on Linux, macOS and
+      # Windows, beside .env files too; `open` starting the opener is
+      # compared on Linux and macOS, with rs/parity/run.sh's stand-ins. No
+      # case reaches the network, a process manager or a browser, and none
+      # reads the real home directory. bun.lock is not
       # committed, hence a plain `bun install`; it fetches node-datachannel's
       # prebuilt addon, which every TypeScript command loads.
       parity-platforms: '["linux-x64", "darwin-arm64", "win32-x64"]'
@@ -80,25 +81,24 @@ jobs:
         && sh rs/parity/proof.sh "$RUSTIFY_PARITY" "$RUSTIFY_BIN_DIR/codehost"
       # Run once on every platform after installing. None needs a token or
       # the network. `open --print`, `init` and the token check are native
-      # on Linux and macOS, where the parity job compares them, and handed
-      # back on Windows, where the JavaScript prints the same; the markers
-      # make each platform show who answered (rs/src/js_fallback.rs is helper
-      # v6). Under `bun i -g` the `smoke` line above runs first and is the
+      # on Linux, macOS and Windows, where the parity job compares them; the
+      # markers make each platform show who answered (rs/src/js_fallback.rs
+      # is helper v8). Under `bun i -g` the `smoke` line above runs first and is the
       # JavaScript's: it fetches node-datachannel's addon, which bun's
       # install did not, and without which the binary hands back. `init -f`
       # writes ./smoke-ws/.codehost in the job's directory, the same each
       # time.
       smoke-extra: |
-        [native:linux,darwin] [handback:win32] codehost open --print --anon owner/repo => [codehost] https://codehost.dev/github.com/owner/repo
-        [native:linux,darwin] [handback:win32] ch open --print -t Tok/en+1 https://github.com/o/r.git => [codehost] https://codehost.dev/github.com/o/r#t=Tok%2Fen%2B1
-        [native:linux,darwin] [handback:win32] codehost init smoke-ws -f => [codehost] scaffolded:
-        [1] [native:linux,darwin] [handback:win32] codehost serve -t short --signal ws://127.0.0.1:1 => token must be at least 12 characters
+        [native] codehost open --print --anon owner/repo => [codehost] https://codehost.dev/github.com/owner/repo
+        [native] ch open --print -t Tok/en+1 https://github.com/o/r.git => [codehost] https://codehost.dev/github.com/o/r#t=Tok%2Fen%2B1
+        [native] codehost init smoke-ws -f => [codehost] scaffolded:
+        [1] [native] codehost serve -t short --signal ws://127.0.0.1:1 => token must be at least 12 characters
       # On a machine with node and no bun (the launcher starts with
-      # `#!/usr/bin/env node`). The binary answers `open` itself on Linux and
-      # macOS; what it hands back to src/cli/index.ts, which is TypeScript and
-      # runs on bun only, says so (on Windows, everything).
+      # `#!/usr/bin/env node`). The binary answers `open --print` itself;
+      # what it hands back to src/cli/index.ts, which is TypeScript and runs
+      # on bun only, says so.
       smoke-node-only: |
         [127] codehost --help => codehost needs bun for --help: https://bun.sh
-        [on:linux,darwin] [native] codehost open --print --anon owner/repo => [codehost] https://codehost.dev/github.com/owner/repo
-        [on:linux,darwin] [native] ch open --print -t Tok/en+1 https://github.com/o/r.git => [codehost] https://codehost.dev/github.com/o/r#t=Tok%2Fen%2B1
-        [on:win32] [127] [handback] ch open --print --anon owner/repo => ch needs bun for open: https://bun.sh
+        [native] codehost open --print --anon owner/repo => [codehost] https://codehost.dev/github.com/owner/repo
+        [native] ch open --print -t Tok/en+1 https://github.com/o/r.git => [codehost] https://codehost.dev/github.com/o/r#t=Tok%2Fen%2B1
+        [127] [handback] ch open --help => ch needs bun for open: https://bun.sh

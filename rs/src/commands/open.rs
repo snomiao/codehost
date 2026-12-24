@@ -1,7 +1,12 @@
-//! `codehost open [target] --print` (src/cli/commands/open.ts).
+//! `codehost open [target] [--print]` (src/cli/commands/open.ts).
 //!
-//! Only with `--print`: without it the command opens the default browser,
-//! and that stays the JavaScript's.
+//! Without `--print` the command prints the URL and starts the system's
+//! opener on it (`openBrowser` of src/cli/open-url.ts): `xdg-open`, or
+//! `open` on macOS, detached, with no input or output. The binary starts it
+//! before it prints, and hands back when it cannot: there is no such
+//! program on PATH, or one that does not start (bun then reports the
+//! failure as an uncaught error, after the URL). On Windows, where the
+//! JavaScript runs `cmd /c start`, that stays the JavaScript's.
 
 use std::fs;
 use std::io::ErrorKind;
@@ -9,7 +14,7 @@ use std::io::ErrorKind;
 use crate::args::{self, flag, value, Opt};
 use crate::json::{self, Json};
 use crate::runtime::Machine;
-use crate::{git, js, node, repo, Answer, HandBack};
+use crate::{git, js, node, repo, Answer, Change, HandBack};
 
 /// `PAGE_URL`
 const PAGE_URL: &str = "https://codehost.dev";
@@ -21,18 +26,17 @@ pub struct Open {
     token: Option<String>,
     anon: bool,
     page: String,
+    print: bool,
 }
 
 pub fn recognise(args: &[String]) -> Option<Open> {
     let parsed = args::parse(args, &OPTIONS, 1)?;
-    if !parsed.has("print") {
-        return None;
-    }
     Some(Open {
         target: parsed.positionals.first().cloned(),
         token: parsed.value("token").map(String::from),
         anon: parsed.has("anon"),
         page: parsed.value("page").unwrap_or(PAGE_URL).to_string(),
+        print: parsed.has("print"),
     })
 }
 
@@ -73,7 +77,7 @@ fn path_from_target(target: &str) -> Result<String, HandBack> {
 
 /// `pathFromCwd()`: the path, and what it writes to standard error.
 fn path_from_cwd(machine: &Machine) -> Result<(String, Option<&'static str>), HandBack> {
-    let identity = git::repo_identity(&node::resolve(&machine.cwd, "."))?;
+    let identity = git::repo_identity(&node::resolve(&machine.cwd, ".")?)?;
     Ok(match identity.link() {
         Some(path) => (path, None),
         None => ("/".to_string(), Some("[codehost] no git repo found here; opening the codehost home page\n")),
@@ -124,10 +128,10 @@ pub(crate) fn url_for_target(target: &str, page: &str, token: impl FnOnce() -> R
 }
 
 impl Open {
-    #[cfg(test)]
+    #[cfg(all(unix, test))]
     pub fn describe(&self) -> String {
         let show = |value: &Option<String>| value.clone().unwrap_or_else(|| "<none>".to_string());
-        ["open".to_string(), show(&self.target), show(&self.token), self.anon.to_string(), self.page.clone()].join("\u{1}")
+        ["open".to_string(), show(&self.target), show(&self.token), self.anon.to_string(), self.page.clone(), self.print.to_string()].join("\u{1}")
     }
 
     /// `argv.anon ? undefined : (argv.token?.trim() || readConfig().token)`
@@ -141,21 +145,43 @@ impl Open {
         }
     }
 
-    /// `buildUrl(argv)`, then `console.log`.
+    /// `buildUrl(argv)`, then `console.log`, then, without `--print`,
+    /// `openBrowser(url)`.
     pub fn run(&self, machine: &Machine) -> Result<Answer, HandBack> {
+        let opener = if self.print { None } else { Some(opener()?) };
         let target = self.target.as_deref().map(js::trim).filter(|target| !target.is_empty());
-        if let Some(target) = target {
-            let url = url_for_target(target, &self.page, || self.token(machine))?;
-            return Ok(Answer::out(format!("[codehost] {url}\n")));
-        }
-        // Outside a repository this writes to standard error, which bun
-        // colours on a terminal. Whether it is a repository is only known
-        // after asking git, and git is not to be asked twice: decline first.
-        machine.plain_stderr()?;
-        let (path, stderr) = path_from_cwd(machine)?;
-        let url = with_token(format!("{}{path}", self.page.trim_end_matches('/')), self.token(machine)?);
-        Ok(Answer { stderr: stderr.unwrap_or_default().to_string(), ..Answer::out(format!("[codehost] {url}\n")) })
+        let (url, stderr) = if let Some(target) = target {
+            (url_for_target(target, &self.page, || self.token(machine))?, None)
+        } else {
+            // Outside a repository this writes to standard error, which bun
+            // colours on a terminal. Whether it is a repository is only
+            // known after asking git, and git is not to be asked twice:
+            // decline first.
+            machine.plain_stderr()?;
+            let (path, stderr) = path_from_cwd(machine)?;
+            (with_token(format!("{}{path}", self.page.trim_end_matches('/')), self.token(machine)?), stderr)
+        };
+        let changes = match opener {
+            Some((program, name)) => vec![Change::Start { program, name, arg: url.clone() }],
+            None => Vec::new(),
+        };
+        Ok(Answer { changes, stderr: stderr.unwrap_or_default().to_string(), ..Answer::out(format!("[codehost] {url}\n")) })
     }
+}
+
+/// The program `openBrowser` starts, and its name. bun looks it up on PATH
+/// as it does git (`git::program`); where there is none, the spawn fails
+/// after the URL is printed, with an error the JavaScript does not catch.
+#[cfg(unix)]
+fn opener() -> Result<(std::path::PathBuf, &'static str), HandBack> {
+    let name = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+    Ok((git::program(name)?.ok_or(HandBack)?, name))
+}
+
+/// `cmd /c start "" <url>` stays the JavaScript's.
+#[cfg(not(unix))]
+fn opener() -> Result<(std::path::PathBuf, &'static str), HandBack> {
+    Err(HandBack)
 }
 
 #[cfg(test)]

@@ -2,11 +2,14 @@
 //! same order, read the same way.
 
 use std::io::{ErrorKind, Read as _};
+#[cfg(unix)]
 use std::os::unix::process::CommandExt as _;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-use crate::{js, node, repo, HandBack};
+#[cfg(unix)]
+use crate::node;
+use crate::{js, repo, HandBack};
 
 /// bun's `spawnSync` reads at most this much of a child's standard output,
 /// and as much of its standard error (Node's default `maxBuffer`, counted in
@@ -18,6 +21,7 @@ const MAX_BUFFER: usize = 1024 * 1024;
 
 /// Whether a file starts as a program the system runs by itself does: a
 /// `#!` line, or an ELF or Mach-O header (a fat one included).
+#[cfg(unix)]
 fn runnable_start(start: &[u8]) -> bool {
     const HEADERS: [[u8; 4]; 9] = [
         *b"\x7fELF",
@@ -44,16 +48,74 @@ fn runnable_start(start: &[u8]) -> bool {
 /// started (a `#!` naming a missing interpreter) is not passed over for the
 /// next one on PATH, as posix_spawnp does. (PATH has absolute entries only:
 /// runtime::machine.)
+#[cfg(unix)]
 fn git_program() -> Result<Option<PathBuf>, HandBack> {
+    program("git")
+}
+
+/// The program `name` as bun's spawn finds it on PATH, with what
+/// `git_program` says about it.
+#[cfg(unix)]
+pub fn program(name: &str) -> Result<Option<PathBuf>, HandBack> {
     let path = std::env::var_os("PATH").ok_or(HandBack)?;
     for dir in std::env::split_paths(&path) {
-        let candidate = dir.join("git");
+        let candidate = dir.join(name);
         if !candidate.metadata().is_ok_and(|meta| meta.is_file()) || !node::executable(&candidate) {
             continue;
         }
         let mut start = Vec::with_capacity(4);
         std::fs::File::open(&candidate).and_then(|file| file.take(4).read_to_end(&mut start)).map_err(|_| HandBack)?;
         return if runnable_start(&start) { Ok(Some(candidate)) } else { Err(HandBack) };
+    }
+    Ok(None)
+}
+
+/// The `git` that `spawnSync("git", …)` starts on Windows, as bun's `which`
+/// finds it (bun 1.4.2 to 1.4.5; 1.4.0 the same but for `.com`): `git.exe`,
+/// `git.cmd` or `git.bat` in the current directory, then in each directory
+/// of PATH in turn (split at `;`, empty pieces skipped, taken as they are),
+/// then `git.com` in each, then in the current directory. Only a `git.exe`
+/// that is a program, found in the first directory that has any of them, is
+/// started here; anything else that would be found (a batch file, which
+/// bun runs through cmd.exe, a `.com`, one in the current directory) hands
+/// back. `None`: there is none, and the JavaScript gets "" from every call.
+#[cfg(windows)]
+fn git_program() -> Result<Option<PathBuf>, HandBack> {
+    use std::path::Path;
+    let there = |path: &Path| -> Result<bool, HandBack> {
+        match std::fs::symlink_metadata(path) {
+            Err(err) if err.kind() == ErrorKind::NotFound => Ok(false),
+            _ => Ok(true),
+        }
+    };
+    let cwd = std::env::current_dir().map_err(|_| HandBack)?;
+    for name in ["git.exe", "git.cmd", "git.bat", "git.com"] {
+        if there(&cwd.join(name))? {
+            return Err(HandBack);
+        }
+    }
+    let path = std::env::var("PATH").map_err(|_| HandBack)?;
+    let dirs: Vec<&str> = path.split(';').filter(|dir| !dir.is_empty()).collect();
+    for dir in &dirs {
+        let exe = Path::new(dir).join("git.exe");
+        if there(&exe)? {
+            if !exe.metadata().is_ok_and(|meta| meta.is_file()) {
+                return Err(HandBack);
+            }
+            let mut start = Vec::with_capacity(2);
+            std::fs::File::open(&exe).and_then(|file| file.take(2).read_to_end(&mut start)).map_err(|_| HandBack)?;
+            return if start == b"MZ" { Ok(Some(exe)) } else { Err(HandBack) };
+        }
+        for name in ["git.cmd", "git.bat"] {
+            if there(&Path::new(dir).join(name))? {
+                return Err(HandBack);
+            }
+        }
+    }
+    for dir in &dirs {
+        if there(&Path::new(dir).join("git.com"))? {
+            return Err(HandBack);
+        }
     }
     Ok(None)
 }
@@ -67,8 +129,10 @@ fn git_program() -> Result<Option<PathBuf>, HandBack> {
 /// `MAX_BUFFER`, is the JavaScript's.
 fn git(dir: &str, args: &[&str]) -> Result<String, HandBack> {
     let Some(program) = git_program()? else { return Ok(String::new()) };
-    let output = Command::new(program)
-        .arg0("git")
+    let mut command = Command::new(program);
+    #[cfg(unix)]
+    command.arg0("git");
+    let output = command
         .arg("-C")
         .arg(dir)
         .args(args)
@@ -121,7 +185,7 @@ impl RepoIdentity {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(unix, test))]
 mod tests {
     use super::*;
 

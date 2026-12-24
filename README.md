@@ -95,10 +95,12 @@ Daemon mode requires `oxmgr` (`npm i -g oxmgr`). Without `-d`, `serve` runs in
 the foreground and stops on Ctrl-C.
 
 `codehost` and `ch` are a native binary: the install picks the build for Linux,
-macOS or Windows, x64 or arm64. On Linux and macOS it answers `open --print`,
-`init` and the token check of `serve`, `dev` and `expose` itself, in about
-15 ms instead of 200. Everything else, everything on Windows, and any run in a
-directory with its own `.env` goes to the TypeScript under Bun, as before.
+macOS or Windows, x64 or arm64. It answers `open --print`, `init` and the token
+check of `serve`, `dev` and `expose` itself, in about 20 ms instead of 200, on
+all three, and `open` starting the browser on Linux and macOS. In a directory
+with its own `.env` files it loads them as Bun does. Everything else goes to
+the TypeScript under Bun, as before; `CODEHOST_NO_NATIVE=1` sends everything
+there.
 
 ## Updates
 

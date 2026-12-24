@@ -23,12 +23,19 @@
 #   PARITY_PRINTF_ENV=<name>=<format>  set <name> to what printf makes of
 #                      <format>: a value that is not UTF-8 (`\377`), which
 #                      the cases file, being JSON, cannot hold
+#   PARITY_NO_OPENER=1 no stand-ins for xdg-open and open (with
+#                      PARITY_NO_GIT=1: no opener at all on PATH)
+#   PARITY_GIT_ENV=1   the git stand-in also writes the environment it was
+#                      given to $TMPDIR/git.env, sorted, once per command,
+#                      without what the shell sets (PWD, OLDPWD, SHLVL, _)
+#                      and the variable that tells the binary where its
+#                      package is: what bun's .env files gave git
 #
 # On Windows (Git Bash) the runner writes TMPDIR as C:/…, while PATH there is
 # a list of POSIX paths, so the stand-ins' directory goes on it as /c/….
-# There the runtime looks programs up with PATHEXT and never runs the git
-# stand-in, a shell script, so the cases show no git commands on Windows
-# (where the binary answers nothing natively).
+# There both runtimes look git up as git.exe, git.cmd or git.bat and never
+# run the git stand-in, a shell script, so the cases show no git commands on
+# Windows; the opener stand-ins are not used there (no case starts one).
 set -eu
 
 shims="$TMPDIR/shims"
@@ -40,6 +47,7 @@ if command -v cygpath > /dev/null 2>&1; then
   shims_on_path=$(cygpath -u "$shims")
 fi
 for opener in xdg-open open; do
+  [ "${PARITY_NO_OPENER:-}" = 1 ] && break
   printf '#!/bin/sh\necho "%s $*" >> "%s/browser.log"\n' "$opener" "$TMPDIR" > "$shims/$opener"
   chmod +x "$shims/$opener"
 done
@@ -57,9 +65,14 @@ if [ "${PARITY_NO_GIT:-}" = 1 ]; then
   PATH="$shims_on_path"
 else
   real_git=$(command -v git)
+  record_env=
+  if [ "${PARITY_GIT_ENV:-}" = 1 ]; then
+    record_env="{ printf 'git %s\\n' \"\$*\"; env | grep -Ev '^(PWD|OLDPWD|SHLVL|_|CODEHOST_PACKAGE_ROOT)=' | LC_ALL=C sort; } >> \"$TMPDIR/git.env\""
+  fi
   cat > "$shims/git" << EOF
 #!/bin/sh
 printf 'git %s\n' "\$*" >> "$TMPDIR/git.log"
+$record_env
 exec "$real_git" "\$@"
 EOF
   chmod +x "$shims/git"
@@ -69,7 +82,7 @@ if [ -n "${PARITY_PATH_PREFIX:-}" ]; then
   PATH="$PARITY_PATH_PREFIX:$PATH"
 fi
 export PATH
-unset PARITY_NO_GIT PARITY_PATH_PREFIX
+unset PARITY_NO_GIT PARITY_PATH_PREFIX PARITY_GIT_ENV PARITY_NO_OPENER
 
 if [ -n "${PARITY_PRINTF_ENV:-}" ]; then
   name=${PARITY_PRINTF_ENV%%=*}
