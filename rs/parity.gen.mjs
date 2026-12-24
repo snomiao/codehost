@@ -558,6 +558,14 @@ add("open in a repository, starting the opener", {
   after: [GIT_LOG, BROWSER_STARTED],
   skip: NO_START,
 });
+add("open in a repository with a descriptor of the shell's open, starting the opener", {
+  opener: true,
+  setup: IN_REPO,
+  env: { PARITY_DESCRIPTOR: "1" },
+  args: ["open", "--anon"],
+  after: [GIT_LOG, BROWSER_STARTED],
+  skip: NO_START,
+});
 add("open outside a repository, starting the opener", { opener: true, args: ["open", "--anon"], after: [GIT_LOG, BROWSER_STARTED], skip: NO_START });
 add("open beside a .env, starting the opener", { opener: true, files: { ".env": "BROWSER=stand-in\n" }, args: ["open", "--anon", "o/r"], after: [BROWSER_STARTED], skip: NO_START });
 back("open with an opener that cannot be started, beside a .env (taken out again before the hand-back)", "bun's spawn fails after the URL is printed, with an uncaught error", {

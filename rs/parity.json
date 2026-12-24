@@ -2780,6 +2780,29 @@
       }
     },
     {
+      "name": "open in a repository with a descriptor of the shell's open, starting the opener",
+      "setup": [
+        "mkdir -p '.'",
+        "git -C '.' init -q -b main",
+        "git -C '.' remote add origin 'https://github.com/o/r'",
+        "git -c user.name=p -c user.email=p@p commit -q --allow-empty -m init"
+      ],
+      "env": {
+        "PARITY_DESCRIPTOR": "1"
+      },
+      "args": [
+        "open",
+        "--anon"
+      ],
+      "after": [
+        "cat \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
+        "i=0; while [ ! -s \"$TMPDIR/browser.log\" ] && [ $i -lt 200 ]; do sleep 0.1; i=$((i+1)); done; cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
+      ],
+      "skip": {
+        "win32": "the JavaScript runs cmd /c start there, which opens a real browser"
+      }
+    },
+    {
       "name": "open outside a repository, starting the opener",
       "args": [
         "open",

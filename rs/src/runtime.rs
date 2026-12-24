@@ -92,6 +92,10 @@ pub struct Machine {
     /// What bun would have added from the `.env` files, now in this
     /// process's environment.
     added: Vec<String>,
+    /// Descriptors this process inherited, now closed for the programs it
+    /// starts (`keep_descriptors`).
+    #[cfg_attr(not(unix), allow(dead_code))]
+    kept: Vec<i32>,
 }
 
 impl Machine {
@@ -115,13 +119,53 @@ impl Machine {
         &self.added
     }
 
-    /// The environment as this process was given it again, for a hand-back:
-    /// the JavaScript's bun then loads the `.env` files itself.
+    /// The environment and the descriptors as this process was given them
+    /// again, for a hand-back: the JavaScript's bun then loads the `.env`
+    /// files itself.
     pub fn undo(&self) {
+        #[cfg(unix)]
+        for &fd in &self.kept {
+            // SAFETY: only the flags of a descriptor are changed.
+            unsafe { fcntl(fd, F_SETFD, 0) };
+        }
         for name in &self.added {
             std::env::remove_var(name);
         }
     }
+}
+
+#[cfg(unix)]
+extern "C" {
+    fn fcntl(fd: i32, command: i32, ...) -> i32;
+}
+// The same on Linux and macOS.
+#[cfg(unix)]
+const F_GETFD: i32 = 1;
+#[cfg(unix)]
+const F_SETFD: i32 = 2;
+#[cfg(unix)]
+const FD_CLOEXEC: i32 = 1;
+
+/// bun gives a program it starts its three standard streams and no other
+/// descriptor this process inherited (a CI runner's, a shell's `exec 7<`): a
+/// browser would hold them for days. Marks them to be closed in what is
+/// started from here on, and returns them for `Machine::undo`.
+#[cfg(unix)]
+fn keep_descriptors() -> Vec<i32> {
+    let Ok(entries) = fs::read_dir("/dev/fd") else { return Vec::new() };
+    let open: Vec<i32> = entries.filter_map(|entry| entry.ok()?.file_name().to_str()?.parse().ok()).collect();
+    open.into_iter()
+        .filter(|&fd| {
+            // SAFETY: only the flags of a descriptor are read and changed.
+            // The listing's own is closed by now, and fails.
+            fd > 2 && unsafe { fcntl(fd, F_GETFD) } == 0 && unsafe { fcntl(fd, F_SETFD, FD_CLOEXEC) } == 0
+        })
+        .collect()
+}
+
+#[cfg(not(unix))]
+fn keep_descriptors() -> Vec<i32> {
+    Vec::new()
 }
 
 /// Takes the variable that tells this binary where its package is out of
@@ -295,7 +339,7 @@ pub fn startup() -> Result<Machine, HandBack> {
     for (name, value) in &added {
         std::env::set_var(name, value);
     }
-    Ok(Machine { home, cwd: cwd_text, coloured_stderr, added: added.into_iter().map(|(name, _)| name).collect() })
+    Ok(Machine { home, cwd: cwd_text, coloured_stderr, added: added.into_iter().map(|(name, _)| name).collect(), kept: keep_descriptors() })
 }
 
 /// `exports`/`imports` targets: a path, or conditions (no key starting with

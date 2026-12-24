@@ -28,6 +28,8 @@
 #                      PARITY_NO_GIT=1: no opener at all on PATH)
 #   PARITY_BROKEN_OPENER=1  xdg-open and open are there and cannot be
 #                      started: their #! line names no program
+#   PARITY_DESCRIPTOR=1  descriptor 7 is open when the command starts; the
+#                      git stand-in adds a line to its log if it gets it
 #   PARITY_GIT_ENV=1   the git stand-in also writes the environment it was
 #                      given to $TMPDIR/git.env, sorted, once per command,
 #                      without what the shell sets (PWD, OLDPWD, SHLVL,
@@ -88,6 +90,7 @@ else
   cat > "$shims/git" << EOF
 #!/bin/sh
 printf 'git %s\n' "\$*" >> "$TMPDIR/git.log"
+if (: <&7) 2> /dev/null; then echo "  with descriptor 7" >> "$TMPDIR/git.log"; fi
 $record_env
 exec "$real_git" "\$@"
 EOF
@@ -111,6 +114,11 @@ if [ -n "${PARITY_PRINTF_ENV:-}" ]; then
   export "$name=$value"
 fi
 unset PARITY_PRINTF_ENV
+
+if [ "${PARITY_DESCRIPTOR:-}" = 1 ]; then
+  exec 7< /dev/null
+fi
+unset PARITY_DESCRIPTOR
 
 if [ -n "${PARITY_CD:-}" ]; then
   cd "$PARITY_CD"
