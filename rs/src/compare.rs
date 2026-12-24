@@ -530,7 +530,7 @@ fn win32_paths_resolve_as_bun_does() {
     let mut random = Random(0x51f1_5eed);
     const PIECES: &[&str] = &["C:", "c:", "D:", "\\", "/", "\\\\", ".", "..", "a", "B", "x y", "..a", "...", "\\?\\", "é", ":", "C", "\\.", "./", "a."];
     const CWDS: &[&str] = &["C:\\", "C:\\Users\\u", "c:\\a\\b", "D:\\x y\\z", "C:\\a."];
-    let inputs: Vec<(String, String)> = (0..3000)
+    let inputs: Vec<(String, String)> = (0..8000)
         .map(|_| {
             let cwd = pick(&mut random, CWDS).to_string();
             let path: String = (0..random.below(6)).map(|_| pick(&mut random, PIECES)).collect();
@@ -557,5 +557,5 @@ fn win32_paths_resolve_as_bun_does() {
         }
     }
     println!("{} win32 paths: {compared} compared, {declined} handed back", inputs.len());
-    assert!(compared >= 2000, "too little to compare: {compared}");
+    assert!(compared >= 2500, "too little to compare: {compared}");
 }

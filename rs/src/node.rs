@@ -210,6 +210,10 @@ pub mod win32 {
                 ".." => {
                     parts.pop();
                 }
+                // Windows drops a name's last blanks and dots, or refuses
+                // the name, where path.resolve keeps it as it is (and `a:b`
+                // names a stream of `a`): not compared.
+                part if part.ends_with([' ', '.']) || part.contains(|c: char| c < ' ' || "<>:\"|?*".contains(c)) => return Err(HandBack),
                 part => parts.push(part),
             }
         }
@@ -239,7 +243,7 @@ pub mod win32 {
             assert_eq!(r(r"\x").as_deref(), Some(r"C:\x"));
             assert_eq!(r("D:/x/../y").as_deref(), Some(r"D:\y"));
             assert_eq!(r("").as_deref(), Some(r"C:\a\b"));
-            for back in ["C:x", "D:", r"\\server\share", r"\\?\C:\x", "//x"] {
+            for back in ["C:x", "D:", r"\\server\share", r"\\?\C:\x", "//x", " ws ", "a.", "a:b", "ws\nx", "x/y /z"] {
                 assert_eq!(r(back), None, "{back}");
             }
             assert_eq!(join(r"C:\", ".codehost"), r"C:\.codehost");

@@ -157,7 +157,7 @@ const cases = [];
 function add(name, spec) {
   const c = { name, ...spec };
   refuseDanger(c);
-  const { liveDaemon, noRoot, opener, ...kept } = c;
+  const { liveDaemon, noRoot, opener, windows, ...kept } = c;
   if ((kept.setup || []).some((line) => /\bln -s\b/.test(line))) kept.skip = { win32: NO_LINKS, ...kept.skip };
   for (const marks of [kept.handback, kept.skip]) {
     if (marks && typeof marks === "object" && Object.keys(marks).some((system) => !SYSTEMS.includes(system))) {
@@ -170,6 +170,11 @@ function add(name, spec) {
 }
 function back(name, why, spec) {
   add(name, { ...spec, handback: why });
+}
+/** Handed back on Linux and macOS, answered on Windows, where what it
+ *  hands back for does not arise (`on Windows` says why). */
+function backOnPosix(name, why, onWindows, spec) {
+  add(name, { ...spec, handback: { linux: why, darwin: why }, windows: onWindows });
 }
 
 /** A git repository in <CWD>/<dir> (or <CWD>), made with the runner's git. */
@@ -521,6 +526,12 @@ back("open beside a .env with a NUL in a value", "a NUL cannot be passed on to a
 });
 add("open beside a .env setting TEMP with a %", {
   files: { ".env": "TEMP=%SystemRoot%\\Temp\nTMP=%SystemRoot%\\Temp\n" },
+  env: { TEMP: null, TMP: null },
+  args: ["open", "--print", "--anon", "o/r"],
+  handback: { win32: "src/cli/tempenv.ts expands a TEMP or TMP with a %, and may create a directory" },
+});
+add("open with TEMP holding a %", {
+  env: { TEMP: "%SystemRoot%\\Temp" },
   args: ["open", "--print", "--anon", "o/r"],
   handback: { win32: "src/cli/tempenv.ts expands a TEMP or TMP with a %, and may create a directory" },
 });
@@ -568,7 +579,12 @@ back("open with FORCE_COLOR in a repository", "the binary declines before asking
   after: OPEN_AFTER,
 });
 add("open with NO_COLOR and a line on stderr", { env: { NO_COLOR: "1" }, args: ["open", "--print", "--anon"], after: OPEN_AFTER });
-back("open with a relative directory in PATH", "where git is looked up is not compared", { env: { PARITY_PATH_PREFIX: "bin" }, args: ["open", "--print", "--anon", "o/r"] });
+backOnPosix("open with a relative directory in PATH", "where git is looked up is not compared", "bin holds no git.exe, git.cmd, git.bat or git.com", { env: { PARITY_PATH_PREFIX: "bin" }, args: ["open", "--print", "--anon", "o/r"] });
+back("open with a relative directory in PATH that holds a git", "where git is looked up is not compared", {
+  files: { "bin/git": "#!/bin/sh\nexit 1\n", "bin/git.exe": "", "bin/git.cmd": "@exit 1\r\n" },
+  env: { PARITY_PATH_PREFIX: "bin" },
+  args: ["open", "--print", "--anon"],
+});
 back("open with CODEHOST_NO_NATIVE=1", "the way out: everything goes back", { env: { CODEHOST_NO_NATIVE: "1" }, args: ["open", "--print", "--anon", "o/r"] });
 back("init with CODEHOST_NO_NATIVE=1", "the way out: everything goes back", { env: { CODEHOST_NO_NATIVE: "1" }, args: ["init"], after: [CWD_STATE] });
 add("open from a linked directory in a repository", {
@@ -922,7 +938,10 @@ vOpen("open in a repository beside a .env setting LANG and LC_ALL", ENV_LOADED, 
   files: { ".env": "LANG=de_DE.UTF-8\nLC_ALL=de_DE.UTF-8\nLANGUAGE=de\n" },
   setup: [...vRepo("https://github.com/o/r"), vCommit()],
 });
-vOpen("open beside a .env.local that is a directory", null, ["--print", "--anon", "o/r"], { setup: ["mkdir .env.local"] });
+vOpen("open beside a .env.local that is a directory", null, ["--print", "--anon", "o/r"], {
+  setup: ["mkdir .env.local"],
+  handback: { win32: "how bun opens a directory there was not compared" },
+});
 
 // C. Very large values. bun's spawnSync stops at 1 MiB of a child's output.
 vOpen("open in a repository whose origin URL is 9 MB", "git prints more than bun's spawnSync reads (1 MiB)", ["--print", "--anon"], {
@@ -966,7 +985,7 @@ vServe("serve with a bad token and CLICOLOR_FORCE", null, "short", { env: { CLIC
 vServe("serve with a bad token and FORCE_COLOR=0", "FORCE_COLOR is set", "short", { env: { FORCE_COLOR: "0" } });
 vServe("serve with a bad token and TERM=dumb", null, "short", { env: { TERM: "dumb" } });
 vServe("serve with a bad token and JSC_dumpOptions", null, "short", { env: { JSC_dumpOptions: "1" } });
-vServe("serve with a bad token and an empty PATH entry", "an empty PATH entry", "short", { env: { PARITY_PATH_PREFIX: "/usr/bin:" } });
+vServe("serve with a bad token and an empty PATH entry", { linux: "an empty PATH entry", darwin: "an empty PATH entry" }, "short", { env: { PARITY_PATH_PREFIX: "/usr/bin:" } });
 
 // E. Spellings of the command line.
 const YARGS = "yargs's to answer";
@@ -998,7 +1017,7 @@ vOpen("with a directory named git first on PATH", null, ["--print", "--anon"], {
   setup: [...vRepo("https://github.com/o/r"), "mkdir -p pp/git"],
   env: { PARITY_PATH_PREFIX: "<CWD>/pp" },
 });
-vOpen("with a git script without #! first on PATH", "a git that cannot be started", ["--print", "--anon"], {
+vOpen("with a git script without #! first on PATH", { linux: "a git that cannot be started", darwin: "a git that cannot be started" }, ["--print", "--anon"], {
   files: { "pp/git": 'case "$*" in *is-inside*) echo true;; *get-url*) echo https://github.com/o/r;; *) echo main;; esac\n' },
   setup: ["chmod +x pp/git"],
   env: { PARITY_PATH_PREFIX: "<CWD>/pp" },
@@ -1030,8 +1049,8 @@ vInit("a linked directory", null, ["link"], { setup: ["mkdir real && ln -s real 
 vInit("below a linked directory", null, ["link/sub"], { setup: ["mkdir real && ln -s real link"] });
 vInit("-f with only setup.ps1 there", null, ["-f"], { files: { ".codehost/setup.ps1": "mine\n" } });
 vInit("-f with setup.sh mode 700", null, ["-f"], { files: { ".codehost/setup.sh": "mine\n" }, setup: ["chmod 700 .codehost/setup.sh"] });
-vInit('" ws "', null, [" ws "]);
-vInit('"ws\\nx"', null, ["ws\nx"]);
+vInit('" ws "', null, [" ws "], { handback: { win32: "Windows drops the blanks at the end of a name, which path.resolve keeps" } });
+vInit('"ws\\nx"', null, ["ws\nx"], { handback: { win32: "a Windows file name cannot hold a line end" } });
 vInit("into an empty .codehost", null, ["ws"], { setup: ["mkdir -p ws/.codehost"] });
 vInit("a path through ..", null, ["a/../b/./c"]);
 vInit("with setup.sh a FIFO", null, [], { setup: ["mkdir .codehost && mkfifo .codehost/setup.sh"] });
@@ -1144,7 +1163,7 @@ add("repair: open in a repository whose origin URL makes git print exactly 1 MiB
   args: ["open", "--print", "--anon"],
   after: OPEN_AFTER,
 });
-back("repair: open with a git that writes 9 MB to stderr", "git prints more than bun's spawnSync reads (1 MiB)", {
+back("repair: open with a git that writes 9 MB to stderr", { linux: "git prints more than bun's spawnSync reads (1 MiB)", darwin: "git prints more than bun's spawnSync reads (1 MiB)" }, {
   files: {
     "pp/git": '#!/bin/sh\nPATH=${PATH#*:}; export PATH\nout=$(git "$@"); status=$?\nhead -c 9000000 /dev/zero | tr \'\\0\' x >&2\nprintf \'%s\\n\' "$out"\nexit $status\n',
   },
@@ -1181,7 +1200,7 @@ add("repair: open with a git first on PATH that may not be executed", {
 // the file the system names: no token, or another one).
 const HOME_DOTDOT = "a HOME with a `..` component, which path.join resolves by the text";
 const homeConfig = (dir, token) => `mkdir -p ${dir}/.codehost && printf '{"token": "${token}"}' > ${dir}/.codehost/config.json`;
-back("repair: open with HOME through a missing directory and ..", HOME_DOTDOT, {
+back("repair: open with HOME through a missing directory and ..", { linux: HOME_DOTDOT, darwin: HOME_DOTDOT }, {
   env: { HOME: "<CWD>/nope/../h" },
   setup: [homeConfig("h", "Saved-1")],
   args: ["open", "--print", "o/r"],
@@ -1209,6 +1228,7 @@ back("repair: dev registers with HOME through a missing directory and ..", HOME_
 });
 add("repair: dev registers with a relative HOME", {
   liveDaemon: true,
+  handback: { win32: "the home directory is USERPROFILE there, which holds no daemon.json" },
   env: { HOME: "h" },
   setup: [homeDaemon("h"), "mkdir ws"],
   args: ["dev", "ws", ...SIGNAL, "-t", DEV_TOKEN],
@@ -1221,7 +1241,7 @@ add("repair: dev registers with a relative HOME", {
 // (the first repair answered with the git config that the TypeScript's git
 // could not find). rs/parity/run.sh sets the variable (PARITY_PRINTF_ENV).
 const NOT_TEXT = "a variable that is not UTF-8, which bun hands to git changed";
-back("repair: open in a repository with XDG_CONFIG_HOME not UTF-8, whose git config rewrites the origin", NOT_TEXT, {
+back("repair: open in a repository with XDG_CONFIG_HOME not UTF-8, whose git config rewrites the origin", { linux: NOT_TEXT, darwin: NOT_TEXT }, {
   env: { PARITY_PRINTF_ENV: "XDG_CONFIG_HOME=<CWD>/cfg\\377" },
   setup: [
     `mkdir -p "$(printf 'cfg\\377/git')" && printf '[url "https://github.com/"]\\n\\tinsteadOf = gh:\\n' > "$(printf 'cfg\\377/git/config')"`,
@@ -1239,7 +1259,7 @@ add("repair: open in a repository with XDG_CONFIG_HOME whose git config rewrites
   args: ["open", "--print", "--anon"],
   after: OPEN_AFTER,
 });
-back("repair: open with a variable git does not read, not UTF-8", NOT_TEXT, {
+back("repair: open with a variable git does not read, not UTF-8", { linux: NOT_TEXT, darwin: NOT_TEXT }, {
   env: { PARITY_PRINTF_ENV: "CODEHOST_PARITY_RAW=a\\377b" },
   args: ["open", "--print", "--anon", "o/r"],
 });

@@ -97,6 +97,15 @@ fn git_program() -> Result<Option<PathBuf>, HandBack> {
     let path = std::env::var("PATH").map_err(|_| HandBack)?;
     let dirs: Vec<&str> = path.split(';').filter(|dir| !dir.is_empty()).collect();
     for dir in &dirs {
+        // A relative directory: where bun looks for it was not compared.
+        let relative = !(dir.len() >= 3 && dir.as_bytes()[1] == b':' && matches!(dir.as_bytes()[2], b'\\' | b'/'));
+        if relative {
+            for name in ["git.exe", "git.cmd", "git.bat", "git.com"] {
+                if there(&Path::new(dir).join(name))? {
+                    return Err(HandBack);
+                }
+            }
+        }
         let exe = Path::new(dir).join("git.exe");
         if there(&exe)? {
             if !exe.metadata().is_ok_and(|meta| meta.is_file()) {

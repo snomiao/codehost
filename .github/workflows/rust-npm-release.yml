@@ -96,9 +96,13 @@ jobs:
       # On a machine with node and no bun (the launcher starts with
       # `#!/usr/bin/env node`). The binary answers `open --print` itself;
       # what it hands back to src/cli/index.ts, which is TypeScript and runs
-      # on bun only, says so.
+      # on bun only, says so. On win32-arm64 only pnpm installs (oxmgr's
+      # install script fails there), with codehost's own script approved
+      # alone, so node-datachannel never fetches its addon and the binary
+      # hands back, as the JavaScript could not load it either.
       smoke-node-only: |
         [127] codehost --help => codehost needs bun for --help: https://bun.sh
-        [native] codehost open --print --anon owner/repo => [codehost] https://codehost.dev/github.com/owner/repo
-        [native] ch open --print -t Tok/en+1 https://github.com/o/r.git => [codehost] https://codehost.dev/github.com/o/r#t=Tok%2Fen%2B1
+        [on:linux,darwin,win32-x64] [native] codehost open --print --anon owner/repo => [codehost] https://codehost.dev/github.com/owner/repo
+        [on:linux,darwin,win32-x64] [native] ch open --print -t Tok/en+1 https://github.com/o/r.git => [codehost] https://codehost.dev/github.com/o/r#t=Tok%2Fen%2B1
+        [on:win32-arm64] [127] [handback] codehost open --print --anon owner/repo => codehost needs bun for open: https://bun.sh
         [127] [handback] ch open --help => ch needs bun for open: https://bun.sh

@@ -2646,6 +2646,25 @@
       "files": {
         ".env": "TEMP=%SystemRoot%\\Temp\nTMP=%SystemRoot%\\Temp\n"
       },
+      "env": {
+        "TEMP": null,
+        "TMP": null
+      },
+      "args": [
+        "open",
+        "--print",
+        "--anon",
+        "o/r"
+      ],
+      "handback": {
+        "win32": "src/cli/tempenv.ts expands a TEMP or TMP with a %, and may create a directory"
+      }
+    },
+    {
+      "name": "open with TEMP holding a %",
+      "env": {
+        "TEMP": "%SystemRoot%\\Temp"
+      },
       "args": [
         "open",
         "--print",
@@ -2928,6 +2947,26 @@
         "--print",
         "--anon",
         "o/r"
+      ],
+      "handback": {
+        "linux": "where git is looked up is not compared",
+        "darwin": "where git is looked up is not compared"
+      }
+    },
+    {
+      "name": "open with a relative directory in PATH that holds a git",
+      "files": {
+        "bin/git": "#!/bin/sh\nexit 1\n",
+        "bin/git.exe": "",
+        "bin/git.cmd": "@exit 1\r\n"
+      },
+      "env": {
+        "PARITY_PATH_PREFIX": "bin"
+      },
+      "args": [
+        "open",
+        "--print",
+        "--anon"
       ],
       "handback": "where git is looked up is not compared"
     },
@@ -5347,7 +5386,10 @@
       ],
       "setup": [
         "mkdir .env.local"
-      ]
+      ],
+      "handback": {
+        "win32": "how bun opens a directory there was not compared"
+      }
     },
     {
       "name": "verify: open in a repository whose origin URL is 9 MB",
@@ -5684,7 +5726,10 @@
       "env": {
         "PARITY_PATH_PREFIX": "/usr/bin:"
       },
-      "handback": "an empty PATH entry"
+      "handback": {
+        "linux": "an empty PATH entry",
+        "darwin": "an empty PATH entry"
+      }
     },
     {
       "name": "verify: open \"version --print\"",
@@ -6044,7 +6089,10 @@
       "env": {
         "PARITY_PATH_PREFIX": "<CWD>/pp"
       },
-      "handback": "a git that cannot be started"
+      "handback": {
+        "linux": "a git that cannot be started",
+        "darwin": "a git that cannot be started"
+      }
     },
     {
       "name": "verify: init \"ws help\"",
@@ -6284,7 +6332,10 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ]
+      ],
+      "handback": {
+        "win32": "Windows drops the blanks at the end of a name, which path.resolve keeps"
+      }
     },
     {
       "name": "verify: init \"ws\\nx\"",
@@ -6294,7 +6345,10 @@
       ],
       "after": [
         "cd \"<ROOT>\" && node \"<REPO>/rs/parity/tree.mjs\" \"<CWD>\""
-      ]
+      ],
+      "handback": {
+        "win32": "a Windows file name cannot hold a line end"
+      }
     },
     {
       "name": "verify: init into an empty .codehost",
@@ -7017,7 +7071,10 @@
         "sort -u \"$TMPDIR/git.log\" 2>/dev/null || echo \"(git not run)\"",
         "cat \"$TMPDIR/browser.log\" 2>/dev/null || echo \"(no browser)\""
       ],
-      "handback": "git prints more than bun's spawnSync reads (1 MiB)"
+      "handback": {
+        "linux": "git prints more than bun's spawnSync reads (1 MiB)",
+        "darwin": "git prints more than bun's spawnSync reads (1 MiB)"
+      }
     },
     {
       "name": "repair: open with a git whose #! names a missing interpreter first on PATH",
@@ -7080,7 +7137,10 @@
         "--print",
         "o/r"
       ],
-      "handback": "a HOME with a `..` component, which path.join resolves by the text"
+      "handback": {
+        "linux": "a HOME with a `..` component, which path.join resolves by the text",
+        "darwin": "a HOME with a `..` component, which path.join resolves by the text"
+      }
     },
     {
       "name": "repair: open with HOME through a link and ..",
@@ -7161,6 +7221,9 @@
     },
     {
       "name": "repair: dev registers with a relative HOME",
+      "handback": {
+        "win32": "the home directory is USERPROFILE there, which holds no daemon.json"
+      },
       "env": {
         "HOME": "h"
       },
@@ -7211,7 +7274,10 @@
       "skip": {
         "darwin": "APFS refuses a file name that is not UTF-8 (mkdir: Illegal byte sequence)"
       },
-      "handback": "a variable that is not UTF-8, which bun hands to git changed"
+      "handback": {
+        "linux": "a variable that is not UTF-8, which bun hands to git changed",
+        "darwin": "a variable that is not UTF-8, which bun hands to git changed"
+      }
     },
     {
       "name": "repair: open in a repository with XDG_CONFIG_HOME whose git config rewrites the origin",
@@ -7246,7 +7312,10 @@
         "--anon",
         "o/r"
       ],
-      "handback": "a variable that is not UTF-8, which bun hands to git changed"
+      "handback": {
+        "linux": "a variable that is not UTF-8, which bun hands to git changed",
+        "darwin": "a variable that is not UTF-8, which bun hands to git changed"
+      }
     }
   ]
 }
