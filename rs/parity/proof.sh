@@ -66,6 +66,21 @@ if $windows; then
   rustc --edition 2021 -o rs/target/parity/git.exe rs/parity/git_stand_in.rs || exit 1
 fi
 
+# The cases compare what the git stand-in logged. Where neither
+# implementation reached it, their logs would be alike too: see here that
+# each of them does.
+for implementation in "bun $repo/src/cli/index.ts" "env CODEHOST_PACKAGE_ROOT=$repo $binary"; do
+  probe=$(spelt "$(mktemp -d)")
+  (cd "$probe" && TMPDIR=$probe CODEHOST_NO_SELF_UPDATE=1 sh "$repo/rs/parity/run.sh" $implementation open --print --anon > /dev/null 2>&1)
+  if ! grep -q 'rev-parse --is-inside-work-tree' "$probe/git.log" 2> /dev/null; then
+    echo "proof.sh: the git stand-in was not started by: $implementation"
+    rm -rf "$probe"
+    exit 1
+  fi
+  rm -rf "$probe"
+done
+echo "proof.sh: both implementations start the git stand-in"
+
 # One run of the runner, in a temp directory of its own: TMPDIR, and TEMP
 # and TMP, which node reads on Windows.
 run_in() {
