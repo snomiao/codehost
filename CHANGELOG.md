@@ -1,3 +1,10 @@
+# [0.42.0](https://github.com/snomiao/codehost/compare/v0.41.2...v0.42.0) (2026-12-24)
+
+
+### Features
+
+* **rs:** load .env files as bun does, answer on Windows, open the browser ([#18](https://github.com/snomiao/codehost/issues/18)) ([b784395](https://github.com/snomiao/codehost/commit/b7843951e94732d5f1688126b90769add733e5f4))
+
 ## [0.41.2](https://github.com/snomiao/codehost/compare/v0.41.1...v0.41.2) (2026-12-11)
 
 
