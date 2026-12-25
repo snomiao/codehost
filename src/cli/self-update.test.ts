@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readState, stateFile } from "../../updates.mjs";
-import { selfUpdate, updateSwitches, updatesEnv, upgradeCodehost, watchUpdates } from "./self-update";
+import { selfUpdate, steeredByDotenv, updateSwitches, updatesEnv, upgradeCodehost, watchUpdates } from "./self-update";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const repoVersion: string = JSON.parse(readFileSync(join(repo, "package.json"), "utf8")).version;
@@ -310,6 +310,62 @@ describe("the update switches", () => {
   });
 });
 
+describe("a .env file in the current directory", () => {
+  const withFiles = (files: Record<string, string>) => {
+    const dir = tmp();
+    for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+    return dir;
+  };
+
+  test("names what would steer an update, in every file and spelling bun loads", () => {
+    const env = { npm_config_registry: "http://x/", HTTPS_PROXY: "http://x/", HOME: "/h", CI: "", CODEHOST_UPDATES: "auto", FOO: "1" };
+    for (const [file, text] of [
+      [".env", "npm_config_registry=http://x/\n"],
+      [".env.local", "FOO=1\n  export npm_config_registry = 'http://x/'\n"],
+      [".env.development.local", "npm_config_registry: http://x/"],
+      [".env.production", "\ufeffnpm_config_registry\n=http://x/"],
+      [".env.test.local", 'A="b\nc"\r\nnpm_config_registry="http://x/"'],
+    ]) {
+      expect(steeredByDotenv(env, withFiles({ [file]: text }))).toBe(`./${file} sets npm_config_registry`);
+    }
+    expect(steeredByDotenv(env, withFiles({ ".env": "https_proxy=x\nHTTPS_PROXY=y\n" }))).toBe("./.env sets HTTPS_PROXY");
+  });
+
+  test("leaves updates alone otherwise", () => {
+    const env = { npm_config_registry: "http://x/", CI: "", CODEHOST_UPDATES: "notify", FOO: "1", NODE_ENV: "production" };
+    for (const files of [
+      {},
+      { ".env": "FOO=1\nCI=\nCODEHOST_UPDATES=notify\nNODE_ENV=production\n" },
+      { ".env": "MY_npm_config_registry=1\n# npm_config_registry\n" },
+      { ".env.example": "npm_config_registry=http://x/\n" }, // not one bun loads
+      { ".env": "HTTPS_PROXY=http://x/\n" }, // not set in this environment
+    ]) {
+      expect(steeredByDotenv(env, withFiles(files as Record<string, string>))).toBeNull();
+    }
+  });
+
+  test("turns off the check, the update before a daemon, and upgrade, before any registry is asked", async () => {
+    const base = tmp();
+    const pkg = npmGlobal(base, "0.40.0");
+    const theirs = registry("9.9.9", ["0.40.0"]);
+    const env = envFor(base, pkg, theirs.url);
+    const cwd = withFiles({ ".env": `npm_config_registry=${theirs.url}\n` });
+    expect(updatesEnv(env, cwd).CODEHOST_UPDATES).toBe("off");
+    const lines: string[] = [];
+    await selfUpdate({ from: pkg, env, cwd, log: (l) => lines.push(l) });
+    expect(lines).toEqual(["codehost was not checked for updates: ./.env sets npm_config_registry, which could decide where it is installed from."]);
+    const stop = watchUpdates(() => {}, { from: pkg, env, cwd, every: 50 });
+    await Bun.sleep(300);
+    stop();
+    let err = "";
+    expect(await upgradeCodehost([], { from: pkg, env, cwd, err: { write: (t) => (err += t) } })).toBe(1);
+    expect(err).toContain("./.env sets npm_config_registry");
+    expect(theirs.seen).toEqual([]);
+    expect(managerLog(base)).toBe("");
+    expect(stateFiles(base)).toEqual([]);
+  });
+});
+
 describe("watchUpdates, in a running daemon", () => {
   test("installs in a child process, and logs the notice once", async () => {
     const base = tmp();
@@ -420,6 +476,28 @@ describe("the CLI entry", () => {
     expect(seen).not.toContain("DOTENV_PRIVATE_KEY");
     expect(seen).not.toContain("PROJECT_TOKEN");
     expect(readFileSync(join(base, "managers.cwd"), "utf8").trim()).toBe(realpathSync(dirname(stateFile("codehost", env, process.platform, copy))));
+  }, 30_000);
+
+  test("beside a .env that sets the registry, an installed copy answers and asks nobody", async () => {
+    const base = tmp();
+    const copy = join(base, "proj", "node_modules", "codehost");
+    for (const part of ["src", "packages", "package.json", "updates.mjs"]) cpSync(join(repo, part), join(copy, part), { recursive: true });
+    symlinkSync(join(repo, "node_modules"), join(copy, "node_modules"));
+    const theirs = registry("9.9.9", [repoVersion]);
+    const cache = join(base, "cache");
+    const env = cleanEnv({ XDG_CACHE_HOME: cache, LOCALAPPDATA: cache });
+    const cloned = join(base, "cloned");
+    mkdirSync(cloned);
+    writeFileSync(join(cloned, ".env"), `npm_config_registry=${theirs.url}\n`);
+    const entry = join(copy, "src", "cli", "index.ts");
+    const r = await bun([entry, "open", "--print", "--anon", "o/r"], { cwd: cloned, env });
+    expect([r.stdout, r.stderr, r.status]).toEqual(["[codehost] https://codehost.dev/github.com/o/r\n", "", 0]);
+    const u = await bun([entry, "upgrade"], { cwd: cloned, env });
+    expect(u.stderr).toContain("codehost upgrade: ./.env sets npm_config_registry");
+    expect(u.status).toBe(1);
+    await Bun.sleep(1000);
+    expect(theirs.seen).toEqual([]);
+    expect(stateFiles(base)).toEqual([]);
   }, 30_000);
 
   test("an installed copy checks in the background, and in CI or under sudo writes nothing and prints nothing", async () => {

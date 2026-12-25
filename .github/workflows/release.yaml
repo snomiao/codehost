@@ -160,8 +160,9 @@ jobs:
       # The platform builds first, the package users install last.
       - uses: snomiao/rustify/actions/publish@releases/v1
 
-  # The same commands as the smoke test in rust-npm-release.yml; keep the two
-  # in step.
+  # The same commands as the smoke test in rust-npm-release.yml, line for line:
+  # rs/parity/smoke.mjs fails the parity job, and with it a pull request or a
+  # release before it publishes, when the two differ.
   verify:
     needs: [build, publish]
     uses: snomiao/rustify/.github/workflows/rust-npm-verify.yml@releases/v1
@@ -169,16 +170,14 @@ jobs:
       smoke: codehost --help
       smoke-expect: codehost <command> [options]
       smoke-extra: |
-        [native:linux,darwin] [handback:win32] codehost open --print --anon owner/repo => [codehost] https://codehost.dev/github.com/owner/repo
-        [native:linux,darwin] [handback:win32] ch open --print -t Tok/en+1 https://github.com/o/r.git => [codehost] https://codehost.dev/github.com/o/r#t=Tok%2Fen%2B1
-        [native:linux,darwin] [handback:win32] codehost init smoke-ws -f => [codehost] scaffolded:
-        [1] [native:linux,darwin] [handback:win32] codehost serve -t short --signal ws://127.0.0.1:1 => token must be at least 12 characters
-      # On a machine with node and no bun (the launcher starts with
-      # `#!/usr/bin/env node`). The binary answers `open` itself on Linux and
-      # macOS; what it hands back to src/cli/index.ts, which is TypeScript and
-      # runs on bun only, says so (on Windows, everything).
+        [native] codehost open --print --anon owner/repo => [codehost] https://codehost.dev/github.com/owner/repo
+        [native] ch open --print -t Tok/en+1 https://github.com/o/r.git => [codehost] https://codehost.dev/github.com/o/r#t=Tok%2Fen%2B1
+        [native] codehost init smoke-ws -f => [codehost] scaffolded:
+        [1] [native] codehost serve -t short --signal ws://127.0.0.1:1 => token must be at least 12 characters
+      # On a machine with node and no bun: see rust-npm-release.yml.
       smoke-node-only: |
         [127] codehost --help => codehost needs bun for --help: https://bun.sh
-        [on:linux,darwin] [native] codehost open --print --anon owner/repo => [codehost] https://codehost.dev/github.com/owner/repo
-        [on:linux,darwin] [native] ch open --print -t Tok/en+1 https://github.com/o/r.git => [codehost] https://codehost.dev/github.com/o/r#t=Tok%2Fen%2B1
-        [on:win32] [127] [handback] ch open --print --anon owner/repo => ch needs bun for open: https://bun.sh
+        [on:linux,darwin,win32-x64] [native] codehost open --print --anon owner/repo => [codehost] https://codehost.dev/github.com/owner/repo
+        [on:linux,darwin,win32-x64] [native] ch open --print -t Tok/en+1 https://github.com/o/r.git => [codehost] https://codehost.dev/github.com/o/r#t=Tok%2Fen%2B1
+        [on:win32-arm64] [127] [handback] codehost open --print --anon owner/repo => codehost needs bun for open: https://bun.sh
+        [127] [handback] ch open --help => ch needs bun for open: https://bun.sh
