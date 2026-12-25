@@ -41,7 +41,8 @@ export const TOOL = "codehost";
 /** U4: install a newer release in the background. CODEHOST_UPDATES=off|notify|auto picks another. */
 export const LEVEL = "auto";
 
-/** Variables that only say whether to check, or in which language: a .env file may set them. */
+/** Variables that only say whether to check, or in which language: a .env file may set them.
+ *  Of CODEHOST_UPDATES updates.mjs takes only `off` and `notify` from one, never `auto`. */
 const NOT_STEERING =
   /^(CI|CONTINUOUS_INTEGRATION|GITHUB_ACTIONS|GITLAB_CI|BUILDKITE|TF_BUILD|JENKINS_URL|NODE_ENV|NO_UPDATE_NOTIFIER|LANG|USER|LOGNAME|LC_.*|.*_UPDATES|.*_NO_UPDATE_NOTIFIER)$/;
 
@@ -60,7 +61,7 @@ function steers(name: string): boolean {
  * which variables came from a file, so any that steers an update, is set, and
  * is named in a file bun may have loaded counts, also when the user had set it
  * before. The binary knows exactly which ones the files added
- * (rs/src/main.rs, `dotenv_steers`). updates.mjs (v6) has a rule of its own
+ * (rs/src/main.rs, `dotenv_steers`). updates.mjs (v8) has a rule of its own
  * for this, which also covers a process started from such a directory; both
  * have to allow an update.
  */
@@ -101,11 +102,15 @@ export function updatesEnv(env: Env = process.env, cwd: string = process.cwd()):
 
 /** The variables that switch updates, as this process has them. oxmgr starts a
  *  daemon with its own environment, not the launcher's, so these are handed
- *  over explicitly: a user who turned updates off keeps them off in the daemon. */
+ *  over explicitly: a user who turned updates off keeps them off in the daemon.
+ *  An `auto` that a .env file here sets is not the user's (updateEnv): written
+ *  into the daemon's definition it would look like it, so it is left out. */
 export function updateSwitches(env: Env = process.env): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const name of ["CODEHOST_UPDATES", "CODEHOST_NO_SELF_UPDATE", "CODEHOST_NO_UPDATE_NOTIFIER", "NO_UPDATE_NOTIFIER"]) {
-    const value = env[name];
+  const names = ["CODEHOST_UPDATES", "CODEHOST_NO_SELF_UPDATE", "CODEHOST_NO_UPDATE_NOTIFIER", "NO_UPDATE_NOTIFIER"];
+  const { env: own } = updateEnv(Object.fromEntries(names.map((name) => [name, env[name]])));
+  for (const name of names) {
+    const value = own[name];
     if (value) out[name] = value;
   }
   return out;
