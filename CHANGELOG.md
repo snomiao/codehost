@@ -1,3 +1,10 @@
+## [0.42.2](https://github.com/snomiao/codehost/compare/v0.42.1...v0.42.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* a .env never chooses where a daemon's updates come from (updates template v6) ([#20](https://github.com/snomiao/codehost/issues/20)) ([3c7fffb](https://github.com/snomiao/codehost/commit/3c7fffbecf11112d939004d2fb36649b053ba603))
+
 ## [0.42.1](https://github.com/snomiao/codehost/compare/v0.42.0...v0.42.1) (2026-12-25)
 
 
