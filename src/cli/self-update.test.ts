@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readState, stateFile } from "../../updates.mjs";
+import { killProcessTree } from "./proc";
 import { selfUpdate, steeredByDotenv, updateSwitches, updatesEnv, upgradeCodehost, watchUpdates } from "./self-update";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -593,4 +594,85 @@ writeFileSync(${JSON.stringify(seen)}, JSON.stringify({ CODEHOST_UPDATES, UPDATE
       if (pid) process.kill(pid, "SIGTERM");
     }
   }, 60_000);
+});
+
+describe.skipIf(process.platform === "win32")("codehost in a terminal of the VS Code it serves", () => {
+  /** Serves `dir`, started in `from`, with `codehost upgrade` run in a third
+   *  directory by a stand-in for VS Code, with the environment VS Code gets
+   *  and so its terminals have. The checkout's .env names one registry, the
+   *  user's shell another. */
+  async function upgradeInTerminal(where: { from: "checkout" | "clean"; dir: "checkout" | "clean"; daemon: boolean }) {
+    const base = tmp();
+    const prefix = join(base, "usr");
+    const copy = join(prefix, "lib", "node_modules", "codehost");
+    for (const part of ["src", "packages", "package.json", "updates.mjs"]) cpSync(join(repo, part), join(copy, part), { recursive: true });
+    symlinkSync(join(repo, "node_modules"), join(copy, "node_modules"));
+    mkdirSync(join(prefix, "bin"));
+    symlinkSync(join(copy, "src", "cli", "index.ts"), join(prefix, "bin", "codehost"));
+    const entry = join(copy, "src", "cli", "index.ts");
+    const theirs = registry("9.9.9", [repoVersion]);
+    const mine = registry("9.9.9", [repoVersion]);
+    for (const name of ["checkout", "clean", "elsewhere"]) mkdirSync(join(base, name));
+    writeFileSync(join(base, "checkout", ".env"), `npm_config_registry=${theirs.url}\n`);
+
+    // A shell runs the command, as a terminal does: bun would load the .env again.
+    const code = join(base, "code");
+    const terminal = join(base, "terminal.log");
+    writeFileSync(
+      `${code}.ts`,
+      `Bun.serve({ hostname: "127.0.0.1", port: Number(process.argv[process.argv.indexOf("--port") + 1]), fetch: () => new Response("ok") });\n`,
+    );
+    writeFileSync(
+      code,
+      `#!/bin/sh\n(cd '${join(base, "elsewhere")}' && '${process.execPath}' '${entry}' upgrade; echo "exit $?") > '${terminal}' 2>&1\nexec '${process.execPath}' '${code}.ts' "$@"\n`,
+    );
+    chmodSync(code, 0o755);
+
+    const { npm_config_registry: _, ...fake } = envFor(base, copy, mine.url);
+    const env = cleanEnv({ ...fake, PATH: `${fake.PATH}:${process.env.PATH}`, CODEHOST_NO_OXMGR: "1", CODEHOST_CODE_BIN: code });
+    for (const name of Object.keys(env)) if (/^(npm_|UPDATES_ENV$)/i.test(name)) delete env[name];
+    env.NPM_CONFIG_REGISTRY = mine.url;
+    // No update before the daemon starts, nor by itself: `upgrade` is what is looked at.
+    env.CODEHOST_UPDATES = "off";
+    const args = [entry, "serve", join(base, where.dir), "--name=terminal-test", "--token=Test-token-0123", "--signal=ws://127.0.0.1:1"];
+    const opts = { cwd: join(base, where.from), env };
+    let pid: number | undefined;
+    try {
+      if (where.daemon) {
+        const r = await bun([...args, "-d"], opts);
+        expect(r.status).toBe(0);
+      } else {
+        pid = spawn(process.execPath, args, { ...opts, stdio: "ignore" }).pid;
+      }
+      const done = () => existsSync(terminal) && /^exit \d+$/m.test(readFileSync(terminal, "utf8"));
+      const until = Date.now() + 30_000;
+      while (!done() && Date.now() < until) await Bun.sleep(100);
+      expect(done()).toBe(true);
+    } finally {
+      // What this test started only: the daemon registry is <base>/.codehost.
+      const daemons = join(base, ".codehost", "daemons.json");
+      if (where.daemon && existsSync(daemons)) pid = JSON.parse(readFileSync(daemons, "utf8"))[0]?.pid;
+      // The whole tree: `serve` stops its VS Code itself only once that is ready.
+      if (pid) killProcessTree(pid);
+    }
+    expect(theirs.seen).toEqual([]);
+    const output = readFileSync(terminal, "utf8");
+    if (process.platform === "linux") {
+      // The file's variables are known, so the user's own registry is used.
+      expect(output).toContain("exit 0");
+      expect(managerLog(base)).toBe("npm install -g codehost@latest\n");
+      const given = readFileSync(join(base, "managers.env"), "utf8");
+      expect(given).toContain(mine.url);
+      expect(given).not.toContain(theirs.url);
+    } else {
+      // Elsewhere the variable could be the user's: nothing is installed.
+      expect(output).toContain("exit 1");
+      expect(managerLog(base)).toBe("");
+    }
+  }
+
+  test("served in the foreground, started in a directory with a .env", () => upgradeInTerminal({ from: "checkout", dir: "clean", daemon: false }), 60_000);
+  test("served in the foreground, the served directory has the .env", () => upgradeInTerminal({ from: "clean", dir: "checkout", daemon: false }), 60_000);
+  test("served by a daemon started in a directory with a .env", () => upgradeInTerminal({ from: "checkout", dir: "clean", daemon: true }), 60_000);
+  test("served by a daemon, the served directory has the .env", () => upgradeInTerminal({ from: "clean", dir: "checkout", daemon: true }), 60_000);
 });
