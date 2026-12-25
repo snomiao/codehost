@@ -68,8 +68,10 @@ export async function launchServeDaemon(opts: ServeDaemonOptions): Promise<Serve
     console.warn("[codehost] oxmgr unavailable — falling back to a managed daemon.");
   }
 
-  // This process's environment goes to that daemon, with what bun loaded from
-  // the .env files here, and the daemon can no longer tell: no updates there.
+  // On POSIX, and with pm2, this process's environment goes to that daemon,
+  // with what bun loaded from the .env files here. UPDATES_ENV, which goes with
+  // it (markEnv), says which those are; this is the second guard: no updates
+  // in a daemon started beside a .env that would steer them.
   if (steeredByDotenv()) process.env.CODEHOST_UPDATES = "off";
   console.log(`[codehost] starting daemon "${name}"…`);
   const ok = startFallbackDaemon({ name, argv, cwd: opts.dir });

@@ -11,6 +11,7 @@ import {
   packageRoot,
   passes,
   stateFile,
+  updateEnv,
   upgrade,
   versionAt,
   watch,
@@ -59,7 +60,9 @@ function steers(name: string): boolean {
  * which variables came from a file, so any that steers an update, is set, and
  * is named in a file bun may have loaded counts, also when the user had set it
  * before. The binary knows exactly which ones the files added
- * (rs/src/main.rs, `dotenv_steers`).
+ * (rs/src/main.rs, `dotenv_steers`). updates.mjs (v6) has a rule of its own
+ * for this, which also covers a process started from such a directory; both
+ * have to allow an update.
  */
 export function steeredByDotenv(env: Env = process.env, cwd: string = process.cwd()): string | null {
   let files: string[];
@@ -162,14 +165,18 @@ export interface SelfUpdateOptions {
  * CODEHOST_UPDATES=off or notify, or CODEHOST_NO_SELF_UPDATE=1.
  */
 export async function selfUpdate(opts: SelfUpdateOptions = {}): Promise<void> {
-  const env = opts.env ?? process.env;
+  let env = opts.env ?? process.env;
   const say = opts.log ?? ((line: string) => console.log(`[codehost] ${line}`));
   try {
     if (env.CODEHOST_NO_SELF_UPDATE === "1" || level(TOOL, LEVEL, env) !== "auto") return;
+    // From here on only the user's own registry, homes and package manager
+    // settings, as check() below takes them (updates.mjs, "whose variables").
+    const settled = updateEnv(env);
+    const steered = steeredByDotenv(env, opts.cwd) ?? settled.blocked;
+    env = settled.env;
     const { root, current } = self(opts.from);
     const install = root ? findGlobalInstall(root, env) : null;
     if (!root || !current || !install) return; // a checkout, npx/bunx, a project's copy: never touched
-    const steered = steeredByDotenv(env, opts.cwd);
     if (steered) {
       say(`codehost was not checked for updates: ${steered}, which could decide where it is installed from.`);
       return;

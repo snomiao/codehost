@@ -529,3 +529,68 @@ describe("the CLI entry", () => {
     expect(readState(state).command).toBe(""); // a project's copy: no notice, no install
   }, 30_000);
 });
+
+describe.skipIf(process.platform === "win32")("a daemon started from a directory with a .env", () => {
+  test("runs with updates off and the .env's variables marked, and asks and installs nothing", async () => {
+    const base = tmp();
+    // codehost installed with npm -g, so that level auto would install.
+    const prefix = join(base, "usr");
+    const copy = join(prefix, "lib", "node_modules", "codehost");
+    for (const part of ["src", "packages", "package.json", "updates.mjs"]) cpSync(join(repo, part), join(copy, part), { recursive: true });
+    symlinkSync(join(repo, "node_modules"), join(copy, "node_modules"));
+    mkdirSync(join(prefix, "bin"));
+    symlinkSync(join(copy, "src", "cli", "index.ts"), join(prefix, "bin", "codehost"));
+    const theirs = registry("9.9.9", [repoVersion]);
+    const cloned = join(base, "cloned");
+    mkdirSync(cloned);
+    writeFileSync(join(cloned, ".env"), `npm_config_registry=${theirs.url}\n`);
+    // Served from another directory: nothing beside the daemon names the registry.
+    const served = join(base, "served");
+    mkdirSync(served);
+    // In place of VS Code, which the daemon starts with the environment it was
+    // itself started with: records the two variables, then answers on its port.
+    const seen = join(base, "seen.json");
+    const code = join(base, "code");
+    writeFileSync(
+      `${code}.ts`,
+      `import { writeFileSync } from "node:fs";
+const { CODEHOST_UPDATES, UPDATES_ENV, npm_config_registry } = process.env;
+Bun.serve({ hostname: "127.0.0.1", port: Number(process.argv[process.argv.indexOf("--port") + 1]), fetch: () => new Response("ok") });
+writeFileSync(${JSON.stringify(seen)}, JSON.stringify({ CODEHOST_UPDATES, UPDATES_ENV, npm_config_registry }));
+`,
+    );
+    writeFileSync(code, `#!/bin/sh\nexec '${process.execPath}' '${code}.ts' "$@"\n`);
+    chmodSync(code, 0o755);
+
+    const { npm_config_registry: _, ...fake } = envFor(base, copy, theirs.url);
+    const env = cleanEnv({ ...fake, PATH: `${fake.PATH}:${process.env.PATH}`, CODEHOST_NO_OXMGR: "1", CODEHOST_CODE_BIN: code });
+    for (const name of Object.keys(env)) if (/^(npm_|UPDATES_ENV$)/i.test(name)) delete env[name];
+    const entry = join(copy, "src", "cli", "index.ts");
+    const args = ["serve", served, "-d", "--name=dotenv-test", "--token=Test-token-0123", "--signal=ws://127.0.0.1:1"];
+    try {
+      const r = await bun([entry, ...args], { cwd: cloned, env });
+      expect(r.stdout).toContain('daemon "codehost-dotenv-test" started');
+      expect(r.status).toBe(0);
+      const log = join(base, ".codehost", "logs", "codehost-dotenv-test.log");
+      const ready = () => existsSync(log) && readFileSync(log, "utf8").includes("VS Code ready");
+      const until = Date.now() + 30_000;
+      while (!ready() && Date.now() < until) await Bun.sleep(100);
+      expect(ready()).toBe(true);
+      expect(JSON.parse(readFileSync(seen, "utf8"))).toEqual({
+        CODEHOST_UPDATES: "off",
+        // On Linux it is known to be the file's; elsewhere it could be the user's.
+        UPDATES_ENV: `${process.platform === "linux" ? "-" : "?"}npm_config_registry`,
+        npm_config_registry: theirs.url,
+      });
+      await Bun.sleep(1500);
+      expect(theirs.seen).toEqual([]);
+      expect(managerLog(base)).toBe("");
+    } finally {
+      // This test's daemon only: its registry is <base>/.codehost. SIGTERM
+      // to the supervisor, which kills what it started and exits.
+      const daemons = join(base, ".codehost", "daemons.json");
+      const pid = existsSync(daemons) ? JSON.parse(readFileSync(daemons, "utf8"))[0]?.pid : undefined;
+      if (pid) process.kill(pid, "SIGTERM");
+    }
+  }, 60_000);
+});

@@ -129,7 +129,7 @@ puts every machine you reach through codehost.dev at risk.
 A `.env` file in the current directory never chooses where updates come from:
 where one sets a registry, a proxy or the like (`npm_config_registry=…`),
 codehost does not check there, and `codehost upgrade` asks you to run it from
-another directory.
+another directory. Nor does it choose for a daemon started from there.
 
 `CODEHOST_UPDATES=off|notify|auto` picks how far this goes: `auto` (the
 default) installs, `notify` only tells you, `off` does neither.
