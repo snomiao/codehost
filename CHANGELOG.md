@@ -1,3 +1,10 @@
+## [0.42.1](https://github.com/snomiao/codehost/compare/v0.42.0...v0.42.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* a .env no longer chooses where updates come from; verify the published binary on Windows ([#19](https://github.com/snomiao/codehost/issues/19)) ([6c84217](https://github.com/snomiao/codehost/commit/6c8421761994295a6361e6075be777203135811a))
+
 # [0.42.0](https://github.com/snomiao/codehost/compare/v0.41.2...v0.42.0) (2026-12-24)
 
 
