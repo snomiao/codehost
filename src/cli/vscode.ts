@@ -1,4 +1,5 @@
 import { spawn, type Subprocess } from "bun";
+import { markEnv } from "../../updates.mjs";
 import { resolveCodeBinary } from "./vscode-install";
 import { killProcessTree } from "./proc";
 
@@ -52,6 +53,9 @@ export async function launchVscode(opts: LaunchOptions): Promise<VscodeServer> {
   console.log(`[codehost] launching: ${codeBin} ${args.join(" ")}`);
   const proc = spawn([codeBin, ...args], {
     cwd: opts.dir,
+    // Its terminals inherit this, and codehost runs there: the marks tell its
+    // updater which variables a .env file set. bun leaves them out without `env`.
+    env: markEnv(),
     stdout: "inherit",
     stderr: "inherit",
   });

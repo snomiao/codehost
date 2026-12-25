@@ -295,3 +295,54 @@ fn the_background_check_gets_no_project_variables() {
     assert_eq!(Path::new(cwd), state_dir, "it starts in the state directory");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The programs the binary starts inherit what the `.env` files set, so they
+/// are told which of it steers an update and is not the user's (`UPDATES_ENV`,
+/// as updates.mjs has it in the JavaScript); a command handed back gets the
+/// environment as the binary did.
+#[test]
+fn what_a_dotenv_file_set_is_marked_for_the_programs_started() {
+    let dir = scratch("marked");
+    let root = dir.join("package");
+    std::fs::create_dir_all(root.join("src").join("cli")).unwrap();
+    package_at(&root);
+    let entry = "console.log(`the JavaScript got ${process.env.UPDATES_ENV}`);\n";
+    std::fs::write(root.join("src").join("cli").join("index.ts"), entry).unwrap();
+    // A git first on PATH that records the variable.
+    let (bin, log) = (dir.join("fake-bin"), dir.join("git.log"));
+    std::fs::create_dir_all(&bin).unwrap();
+    std::fs::write(bin.join("git"), format!("#!/bin/sh\necho \"${{UPDATES_ENV-unset}}\" > '{}'\nexit 1\n", log.display())).unwrap();
+    std::fs::set_permissions(bin.join("git"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap_or_default());
+    let cwd = dir.join("cwd");
+    std::fs::create_dir_all(&cwd).unwrap();
+    let off = ("CODEHOST_UPDATES", "off");
+    let inherited = ("UPDATES_ENV", "-https_proxy");
+    let proxy = ("https_proxy", "http://127.0.0.1:1");
+
+    let file = "npm_config_registry=http://127.0.0.1:1/\n";
+    for (dotenv, extra, git_gets, javascript_gets) in [
+        ("FOO=1\n", &[][..], "unset", ""),
+        (file, &[], "-npm_config_registry", "undefined"),
+        // The file cannot name the marks itself.
+        ("UPDATES_ENV=-HOME\n", &[], "unset", ""),
+        // What the process that started this one said stays.
+        ("FOO=1\n", &[inherited, proxy], "-https_proxy", ""),
+        (file, &[inherited, proxy], "-https_proxy -npm_config_registry", "-https_proxy"),
+    ] {
+        std::fs::write(cwd.join(".env"), dotenv).unwrap();
+        let extra: Vec<_> = [&[("PATH", path.as_str()), off][..], extra].concat();
+        let _ = std::fs::remove_file(&log);
+        let out = codehost(&dir, &root, "", &["open", "--print", "--anon"], &extra);
+        assert!(!text(&out.stderr).contains("handed back"), "{dotenv}: {}", text(&out.stderr));
+        let mut got: Vec<_> = std::fs::read_to_string(&log).unwrap().split_whitespace().map(str::to_string).collect();
+        got.sort();
+        assert_eq!(got.join(" "), git_gets, "{dotenv}");
+        // Handed back once the file was loaded, since it would choose the registry.
+        if dotenv == file {
+            let out = codehost(&dir, &root, "", &["upgrade", "--check"], &extra);
+            assert_eq!(text(&out.stdout), format!("the JavaScript got {javascript_gets}\n"), "{dotenv}: {}", text(&out.stderr));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { killProcessTree } from "./proc";
 import { pm2Available, pm2Delete, pm2Online, pm2Start } from "@snomiao/daemon-kit";
+import { markEnv } from "../../updates.mjs";
 
 // A non-oxmgr daemon manager: keeps a server running across the shell without
 // depending on oxmgr's flaky native binary. Backends, by platform:
@@ -102,7 +103,9 @@ export function startFallbackDaemon(opts: { name: string; argv: string[]; cwd: s
 }
 
 /** Windows pm2 backend: pm2 runs the serve argv directly (no supervisor loop —
- *  pm2 owns restart-on-failure), launched hidden. argv[0] is the bun runtime. */
+ *  pm2 owns restart-on-failure), launched hidden. argv[0] is the bun runtime.
+ *  daemon-kit starts pm2 with node:child_process, which hands on process.env as
+ *  it is now, marks included (see startUnixSupervisor). */
 function startWindowsPm2(name: string, cwd: string, argv: string[], log: string): boolean {
   const ok = pm2Start({ name, cwd, script: argv[0], args: argv.slice(1), log });
   if (ok) patch(name, { pm2: name });
@@ -115,6 +118,10 @@ function startUnixSupervisor(name: string, log: string): boolean {
   // `--name=` (not `--name <v>`): a name starting with "-" would otherwise be
   // parsed as flags by the supervisor's yargs, same trap as buildForegroundArgv.
   const proc = spawn([process.execPath, process.argv[1], `__supervise`, `--name=${name}`], {
+    // Without it bun hands on the environment it started with: neither what this
+    // process has set since (CODEHOST_UPDATES, see daemonize.ts) nor the marks
+    // that tell the daemon's updater which variables a .env file set.
+    env: markEnv(),
     stdin: "ignore",
     stdout: fd,
     stderr: fd,
@@ -208,7 +215,7 @@ export async function runSupervisor(name: string): Promise<number> {
   let attempt = 0;
   while (!stopping) {
     console.log(`[codehost:${name}] starting: ${argv.join(" ")}`);
-    child = spawn(argv, { cwd, stdin: "ignore", stdout: "inherit", stderr: "inherit" });
+    child = spawn(argv, { cwd, env: markEnv(), stdin: "ignore", stdout: "inherit", stderr: "inherit" });
     patch(name, { servePid: child.pid });
     const code = await child.exited;
     if (stopping) break;

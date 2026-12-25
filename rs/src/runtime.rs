@@ -74,7 +74,7 @@
 //! binary answering; on any other the binary hands everything back.
 
 use std::collections::HashSet;
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -92,6 +92,8 @@ pub struct Machine {
     /// What bun would have added from the `.env` files, now in this
     /// process's environment.
     added: Vec<String>,
+    /// `UPDATES_MARK` as this process was given it.
+    mark: Option<OsString>,
     /// Descriptors this process inherited, now closed for the programs it
     /// starts (`keep_descriptors`).
     #[cfg_attr(not(unix), allow(dead_code))]
@@ -131,6 +133,18 @@ impl Machine {
         for name in &self.added {
             std::env::remove_var(name);
         }
+        set_or_remove(UPDATES_MARK, self.mark.as_deref());
+    }
+}
+
+/// The variable `update_check::mark` sets, as updates.mjs does in the
+/// JavaScript: which of the variables handed on are not the user's own.
+const UPDATES_MARK: &str = "UPDATES_ENV";
+
+fn set_or_remove(name: &str, value: Option<&OsStr>) {
+    match value {
+        Some(value) => std::env::set_var(name, value),
+        None => std::env::remove_var(name),
     }
 }
 
@@ -339,7 +353,9 @@ pub fn startup() -> Result<Machine, HandBack> {
     for (name, value) in &added {
         std::env::set_var(name, value);
     }
-    Ok(Machine { home, cwd: cwd_text, coloured_stderr, added: added.into_iter().map(|(name, _)| name).collect(), kept: keep_descriptors() })
+    let mark = std::env::var_os(UPDATES_MARK).filter(|_| !added.iter().any(|(name, _)| folded(name) == UPDATES_MARK));
+    set_or_remove(UPDATES_MARK, crate::update_check::mark().map(|(_, value)| OsString::from(value)).as_deref());
+    Ok(Machine { home, cwd: cwd_text, coloured_stderr, added: added.into_iter().map(|(name, _)| name).collect(), mark, kept: keep_descriptors() })
 }
 
 /// `exports`/`imports` targets: a path, or conditions (no key starting with

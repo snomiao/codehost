@@ -100,6 +100,9 @@ fn updates_off() -> bool {
 }
 
 fn main() {
+    // Before a `.env` file is loaded (`runtime::startup`): what decides where
+    // an update comes from is the user's own.
+    update_check::remember_environment();
     // Arguments that are not valid UTF-8 are for the JavaScript to deal with.
     let args: Option<Vec<String>> = std::env::args_os().skip(1).map(|arg| arg.into_string().ok()).collect();
     if let (Some(args), true) = (&args, native()) {
