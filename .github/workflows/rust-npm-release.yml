@@ -59,8 +59,8 @@ jobs:
       version: ${{ inputs.version }}
       npm-tag: ${{ inputs.npm_tag || 'latest' }}
       # --help is yargs's, so it is handed to src/cli/index.ts on every
-      # machine. (--version is no use as the check: installed with bun, yargs
-      # cannot find the package and prints "unknown", today as well.)
+      # machine. (--version is no use as the check: what it prints changes with
+      # every release.)
       smoke: codehost --help
       smoke-expect: codehost <command> [options]
       # Rust against TypeScript, on the binaries that were just built, on

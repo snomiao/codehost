@@ -156,7 +156,10 @@ The check and the package manager run in codehost's cache directory, with only
 the variables they need (the update switches, `HOME`, `PATH` and the cache
 directories, npm, bun and pnpm settings, proxies). An install also gets the
 variables that your own npm configuration names, such as `${NPM_TOKEN}` in
-`~/.npmrc`. A project's `.env`, which bun loads when you run codehost in that
+`~/.npmrc`. Where a `.env` in the current directory sets such a token too, the
+install goes on without it and says so if it fails; a variable that `~/.npmrc`
+uses for more than signing in, such as `registry=${MY_REGISTRY}`, counts as a
+registry does (above). A project's `.env`, which bun loads when you run codehost in that
 directory, and other keys and tokens in your environment never reach them.
 
 This follows the update levels of rustify's

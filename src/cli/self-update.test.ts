@@ -495,6 +495,26 @@ describe("the CLI entry", () => {
     expect(readState(stateFile("codehost", env, process.platform, repo)).latest).toBe("9.9.9");
   }, 30_000);
 
+  test("--version of a bun global install is codehost's own", async () => {
+    const base = tmp();
+    // What codehost depends on lies beside it, below a package.json without a version.
+    const global = join(base, ".bun", "install", "global");
+    const modules = join(global, "node_modules");
+    const copy = join(modules, "codehost");
+    mkdirSync(copy, { recursive: true });
+    writeFileSync(join(global, "package.json"), '{"dependencies": {"codehost": "7.8.9"}}\n');
+    for (const part of ["src", "packages", "updates.mjs"]) cpSync(join(repo, part), join(copy, part), { recursive: true });
+    writeFileSync(join(copy, "package.json"), JSON.stringify({ ...JSON.parse(readFileSync(join(repo, "package.json"), "utf8")), version: "7.8.9" }));
+    for (const name of readdirSync(join(repo, "node_modules"))) {
+      const from = join(repo, "node_modules", name);
+      // yargs looks for a package.json from where it lies itself: a copy, no link.
+      if (name === "yargs") cpSync(from, join(modules, name), { recursive: true });
+      else if (!name.startsWith(".") && name !== "codehost") symlinkSync(from, join(modules, name), "junction");
+    }
+    const r = await bun([join(copy, "src", "cli", "index.ts"), "--version"], { cwd: base, env: cleanEnv({ CI: "true" }) });
+    expect([r.stdout, r.status]).toEqual(["7.8.9\n", 0]);
+  }, 30_000);
+
   test("upgrade --help and -h print the usage, exit 0, and install nothing", async () => {
     const base = tmp();
     const pkg = npmGlobal(base, "0.40.0");

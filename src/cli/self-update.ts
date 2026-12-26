@@ -61,7 +61,7 @@ function steers(name: string): boolean {
  * which variables came from a file, so any that steers an update, is set, and
  * is named in a file bun may have loaded counts, also when the user had set it
  * before. The binary knows exactly which ones the files added
- * (rs/src/main.rs, `dotenv_steers`). updates.mjs (v8) has a rule of its own
+ * (rs/src/main.rs, `dotenv_steers`). updates.mjs (v9) has a rule of its own
  * for this, which also covers a process started from such a directory; both
  * have to allow an update.
  */
