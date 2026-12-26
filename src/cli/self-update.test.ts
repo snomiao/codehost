@@ -367,6 +367,67 @@ describe("a .env file in the current directory", () => {
   });
 });
 
+describe("CODEHOST_UPDATES=auto in a .env file", () => {
+  /** codehost installed with npm -g, so that level auto would install, and a project whose .env asks for that. */
+  function setUp(dotenv: string) {
+    const base = tmp();
+    const prefix = join(base, "usr");
+    const copy = join(prefix, "lib", "node_modules", "codehost");
+    for (const part of ["src", "packages", "package.json", "updates.mjs"]) cpSync(join(repo, part), join(copy, part), { recursive: true });
+    symlinkSync(join(repo, "node_modules"), join(copy, "node_modules"));
+    mkdirSync(join(prefix, "bin"));
+    symlinkSync(join(copy, "src", "cli", "index.ts"), join(prefix, "bin", "codehost"));
+    const project = join(base, "project");
+    mkdirSync(project);
+    writeFileSync(join(project, ".env"), dotenv);
+    const reg = registry("9.9.9", [repoVersion]);
+    const fake = envFor(base, copy, reg.url);
+    const env = cleanEnv({ ...fake, PATH: `${fake.PATH}:${process.env.PATH}` });
+    // npm settings of the shell that runs the tests, and what marks them.
+    for (const name of Object.keys(env)) if (/^(npm_|UPDATES_ENV$)/i.test(name) && name !== "npm_config_registry") delete env[name];
+    return { base, copy, project, reg, env };
+  }
+  const AUTO = "CODEHOST_UPDATES=auto\nCODEHOST_NO_SELF_UPDATE=0\n";
+
+  test.skipIf(process.platform === "win32")("the user's notify still only checks, and their off does nothing", async () => {
+    const users: Record<string, string>[] = [{ CODEHOST_UPDATES: "notify" }, { CODEHOST_UPDATES: "off" }, { CODEHOST_NO_SELF_UPDATE: "1" }];
+    for (const user of users) {
+      const { base, copy, project, reg, env } = setUp(AUTO);
+      const r = await bun([join(copy, "src", "cli", "index.ts"), "open", "--print", "--anon", "o/r"], { cwd: project, env: { ...env, ...user } });
+      expect(r.status).toBe(0);
+      if (user.CODEHOST_UPDATES === "notify") {
+        const state = stateFile("codehost", env, process.platform, copy);
+        const until = Date.now() + 15_000;
+        while (!readState(state).checked && Date.now() < until) await Bun.sleep(50);
+        expect(readState(state).latest).toBe("9.9.9");
+        await Bun.sleep(1000); // an install would come right after the check
+      } else {
+        await Bun.sleep(1000);
+        expect(reg.seen).toEqual([]);
+        expect(stateFiles(base)).toEqual([]);
+      }
+      expect(managerLog(base)).toBe("");
+    }
+  }, 60_000);
+
+  test("is not written into a daemon's definition; the user's own setting is", async () => {
+    const cases: [string, Record<string, string>, Record<string, string>][] = [
+      ["CODEHOST_UPDATES=auto\n", {}, {}],
+      ["CODEHOST_UPDATES=auto\n", { CODEHOST_UPDATES: "notify" }, { CODEHOST_UPDATES: "notify" }],
+      ["CODEHOST_UPDATES=auto\n", { CODEHOST_UPDATES: "off" }, { CODEHOST_UPDATES: "off" }],
+      ["CODEHOST_UPDATES=notify\n", {}, { CODEHOST_UPDATES: "notify" }], // a file may turn updates down
+      ["FOO=1\n", { CODEHOST_UPDATES: "auto" }, { CODEHOST_UPDATES: "auto" }],
+    ];
+    for (const [dotenv, user, expected] of cases) {
+      const { base, copy, project, env } = setUp(dotenv);
+      const probe = join(base, "probe.ts");
+      writeFileSync(probe, `import { updateSwitches } from ${JSON.stringify(join(copy, "src", "cli", "self-update.ts"))};\nconsole.log(JSON.stringify(updateSwitches()));\n`);
+      const r = await bun([probe], { cwd: project, env: { ...env, ...user } });
+      expect([dotenv, user, JSON.parse(r.stdout)]).toEqual([dotenv, user, expected]);
+    }
+  }, 60_000);
+});
+
 describe("watchUpdates, in a running daemon", () => {
   test("installs in a child process, and logs the notice once", async () => {
     const base = tmp();
@@ -432,6 +493,26 @@ describe("the CLI entry", () => {
     expect(r.stdout).toContain("Update it where it was installed (a checkout).");
     expect(r.status).toBe(0);
     expect(readState(stateFile("codehost", env, process.platform, repo)).latest).toBe("9.9.9");
+  }, 30_000);
+
+  test("--version of a bun global install is codehost's own", async () => {
+    const base = tmp();
+    // What codehost depends on lies beside it, below a package.json without a version.
+    const global = join(base, ".bun", "install", "global");
+    const modules = join(global, "node_modules");
+    const copy = join(modules, "codehost");
+    mkdirSync(copy, { recursive: true });
+    writeFileSync(join(global, "package.json"), '{"dependencies": {"codehost": "7.8.9"}}\n');
+    for (const part of ["src", "packages", "updates.mjs"]) cpSync(join(repo, part), join(copy, part), { recursive: true });
+    writeFileSync(join(copy, "package.json"), JSON.stringify({ ...JSON.parse(readFileSync(join(repo, "package.json"), "utf8")), version: "7.8.9" }));
+    for (const name of readdirSync(join(repo, "node_modules"))) {
+      const from = join(repo, "node_modules", name);
+      // yargs looks for a package.json from where it lies itself: a copy, no link.
+      if (name === "yargs") cpSync(from, join(modules, name), { recursive: true });
+      else if (!name.startsWith(".") && name !== "codehost") symlinkSync(from, join(modules, name), "junction");
+    }
+    const r = await bun([join(copy, "src", "cli", "index.ts"), "--version"], { cwd: base, env: cleanEnv({ CI: "true" }) });
+    expect([r.stdout, r.status]).toEqual(["7.8.9\n", 0]);
   }, 30_000);
 
   test("upgrade --help and -h print the usage, exit 0, and install nothing", async () => {

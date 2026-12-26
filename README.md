@@ -130,10 +130,14 @@ A `.env` file in the current directory never chooses where updates come from:
 where one sets a registry, a proxy or the like (`npm_config_registry=…`),
 codehost does not check there, and `codehost upgrade` asks you to run it from
 another directory. Nor does it choose for a daemon started from there, or for
-codehost run in a terminal of the VS Code it serves.
+codehost run in a terminal of the VS Code it serves. It cannot turn installing
+on either: a `CODEHOST_UPDATES=auto` in it does not count (codehost says so
+once), so your own setting holds, or the default where you have none. It can
+turn updates down or off.
 
 `CODEHOST_UPDATES=off|notify|auto` picks how far this goes: `auto` (the
-default) installs, `notify` only tells you, `off` does neither.
+default) installs, `notify` only tells you, `off` does neither. Set it in your
+shell.
 `CODEHOST_NO_SELF_UPDATE=1`, the switch of earlier releases, is
 `CODEHOST_UPDATES=off`. `CODEHOST_NO_UPDATE_NOTIFIER` or `NO_UPDATE_NOTIFIER`
 turns it all off too, and so does running in CI (`CI` set), with
@@ -150,9 +154,13 @@ it.
 
 The check and the package manager run in codehost's cache directory, with only
 the variables they need (the update switches, `HOME`, `PATH` and the cache
-directories, npm, bun and pnpm settings, proxies): a project's `.env`, which
-bun loads when you run codehost in that directory, and other keys and tokens
-in your environment never reach them.
+directories, npm, bun and pnpm settings, proxies). An install also gets the
+variables that your own npm configuration names, such as `${NPM_TOKEN}` in
+`~/.npmrc`. Where a `.env` in the current directory sets such a token too, the
+install goes on without it and says so if it fails; a variable that `~/.npmrc`
+uses for more than signing in, such as `registry=${MY_REGISTRY}`, counts as a
+registry does (above). A project's `.env`, which bun loads when you run codehost in that
+directory, and other keys and tokens in your environment never reach them.
 
 This follows the update levels of rustify's
 [updates standard](https://github.com/snomiao/rustify/blob/main/docs/updates.md)
