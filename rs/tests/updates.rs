@@ -255,8 +255,20 @@ fn a_dotenv_file_does_not_choose_the_registry() {
     std::thread::sleep(Duration::from_secs(1));
     assert_eq!(asked.load(Ordering::SeqCst), 0, "the .env's registry was asked");
 
-    // The user's own setting wins over the file's, as in bun, and is used.
+    // The user has set it too: which one it is cannot be told for sure, so
+    // nobody is asked, and `upgrade` says why.
     let (mine, asked_mine) = counting_registry();
+    let out = codehost(&dir, &root, &mine, &["open", "--print", "--anon", "o/r"], &[]);
+    assert_eq!(text(&out.stdout), url);
+    assert_eq!(state_files(&dir), Vec::<PathBuf>::new(), "no check was started");
+    let out = codehost(&dir, &root, &mine, &["upgrade", "--check"], &[]);
+    assert!(text(&out.stderr).contains("codehost upgrade: ./.env sets npm_config_registry"), "{}", text(&out.stderr));
+    assert_eq!(out.status.code(), Some(1));
+    std::thread::sleep(Duration::from_secs(1));
+    assert_eq!(asked_mine.load(Ordering::SeqCst), 0, "a registry was asked");
+
+    // Named in a comment only, it is the user's own, and is used.
+    std::fs::write(cwd.join(".env"), format!("# npm_config_registry={theirs}\n")).unwrap();
     let out = codehost(&dir, &root, &mine, &["open", "--print", "--anon", "o/r"], &[]);
     assert_eq!(text(&out.stdout), url);
     let files = state_files(&dir);
@@ -266,6 +278,52 @@ fn a_dotenv_file_does_not_choose_the_registry() {
     assert!(asked_mine.load(Ordering::SeqCst) > 0);
     assert_eq!(asked.load(Ordering::SeqCst), 0, "the .env's registry was asked");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Nor does it turn installing on: the user's own `notify` and `off` hold
+/// beside a `.env` that says `auto`, in a global install, which level auto
+/// would update.
+#[test]
+fn a_dotenv_file_does_not_turn_installing_on() {
+    let auto = "CODEHOST_UPDATES=auto\nCODEHOST_NO_SELF_UPDATE=0\n";
+    for (n, user) in [("CODEHOST_UPDATES", "notify"), ("CODEHOST_UPDATES", "off"), ("CODEHOST_NO_SELF_UPDATE", "1")].into_iter().enumerate() {
+        let dir = scratch(&format!("auto-{n}"));
+        // <prefix>/lib/node_modules/codehost, its command linked from <prefix>/bin.
+        let prefix = dir.join("usr");
+        let root = prefix.join("lib").join("node_modules").join("codehost");
+        std::fs::create_dir_all(root.join("rustify")).unwrap();
+        package_at(&root);
+        std::fs::write(root.join("package.json"), format!(r#"{{"name": "codehost", "version": "{VERSION}", "bin": {{"codehost": "rustify/codehost"}}}}"#)).unwrap();
+        std::fs::write(root.join("rustify").join("codehost"), "").unwrap();
+        std::fs::create_dir_all(prefix.join("bin")).unwrap();
+        std::os::unix::fs::symlink(root.join("rustify").join("codehost"), prefix.join("bin").join("codehost")).unwrap();
+        // A fake npm, first on PATH, that only says it ran.
+        let (bin, log) = (dir.join("fake-bin"), dir.join("npm.log"));
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(bin.join("npm"), format!("#!/bin/sh\necho \"npm $*\" >> '{}'\n", log.display())).unwrap();
+        std::fs::set_permissions(bin.join("npm"), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap_or_default());
+        let cwd = dir.join("cwd");
+        std::fs::create_dir_all(&cwd).unwrap();
+        std::fs::write(cwd.join(".env"), auto).unwrap();
+
+        let (registry, asked) = counting_registry();
+        let out = codehost(&dir, &root, &registry, &["open", "--print", "--anon", "o/r"], &[("PATH", path.as_str()), user]);
+        assert!(!text(&out.stderr).contains("handed back"), "{user:?}: {}", text(&out.stderr));
+        if user.1 == "notify" {
+            let files = state_files(&dir);
+            let [state] = files.as_slice() else { panic!("one state file: {files:?}") };
+            let seen = wait_for(state, |text| text.contains("checked="));
+            assert!(seen.contains("latest=9.9.9\n") && seen.contains("command=npm install -g codehost@latest\n"), "{seen}");
+        }
+        std::thread::sleep(Duration::from_secs(1));
+        if user.1 != "notify" {
+            assert_eq!(asked.load(Ordering::SeqCst), 0, "{user:?}: the registry was asked");
+            assert_eq!(state_files(&dir), Vec::<PathBuf>::new(), "{user:?}");
+        }
+        assert!(!log.exists(), "{user:?}: {}", std::fs::read_to_string(&log).unwrap_or_default());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
 
 #[test]
@@ -316,7 +374,7 @@ fn what_a_dotenv_file_set_is_marked_for_the_programs_started() {
     let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap_or_default());
     let cwd = dir.join("cwd");
     std::fs::create_dir_all(&cwd).unwrap();
-    let off = ("CODEHOST_UPDATES", "off");
+    let off = ("CODEHOST_NO_SELF_UPDATE", "1");
     let inherited = ("UPDATES_ENV", "-https_proxy");
     let proxy = ("https_proxy", "http://127.0.0.1:1");
 
@@ -324,8 +382,9 @@ fn what_a_dotenv_file_set_is_marked_for_the_programs_started() {
     for (dotenv, extra, git_gets, javascript_gets) in [
         ("FOO=1\n", &[][..], "unset", ""),
         (file, &[], "-npm_config_registry", "undefined"),
-        // The file cannot name the marks itself.
-        ("UPDATES_ENV=-HOME\n", &[], "unset", ""),
+        ("CODEHOST_UPDATES=auto\n", &[], "-CODEHOST_UPDATES", ""),
+        // The file cannot name the marks itself: then nothing is surely the user's.
+        ("UPDATES_ENV=-HOME\n", &[], "?HOME ?LOCALAPPDATA ?PATH ?XDG_CACHE_HOME", ""),
         // What the process that started this one said stays.
         ("FOO=1\n", &[inherited, proxy], "-https_proxy", ""),
         (file, &[inherited, proxy], "-https_proxy -npm_config_registry", "-https_proxy"),

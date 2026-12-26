@@ -5,6 +5,7 @@ import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 import { isUpgrade, onStart } from "../../updates.mjs";
 import { LEVEL, PKG, TOOL, updatesEnv } from "./self-update";
+import { CODEHOST_VERSION } from "./version";
 import { setupCommand } from "./commands/setup";
 import { initCommand } from "./commands/init";
 import { serveCommand } from "./commands/serve";
@@ -45,5 +46,7 @@ yargs(hideBin(process.argv))
   .strict()
   .help()
   .alias("h", "help")
-  .version()
+  // yargs would look for a package.json around itself, which in a global
+  // install is not codehost's.
+  .version(CODEHOST_VERSION ?? "unknown")
   .parse();
