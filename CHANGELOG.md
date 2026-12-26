@@ -1,3 +1,10 @@
+## [0.42.3](https://github.com/snomiao/codehost/compare/v0.42.2...v0.42.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* use trusted settings for updates with template v9 ([#21](https://github.com/snomiao/codehost/issues/21)) ([57f63aa](https://github.com/snomiao/codehost/commit/57f63aa6ec715bf9b2cf9d9094f375cc8f0f4513))
+
 ## [0.42.2](https://github.com/snomiao/codehost/compare/v0.42.1...v0.42.2) (2026-12-25)
 
 
